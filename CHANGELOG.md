@@ -4,6 +4,19 @@ All notable changes. Format: Keep a Changelog; versioning: semantic.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.3]
+
+### Added
+- Guided rules-only setup for user-authored working instructions, with a
+  bounded interview and the same reviewed answers-file apply and refresh flow.
+- Refuse to apply rules when no harness is selected or detected, rather than
+  silently leaving a new user with no installed instructions.
+- Support up to 32 custom rules of 500 characters each; back up previous
+  answers and entries before replacing a ruleset.
+- Includes the previously unreleased alpha.2 runtime changes and the guided
+  setup, working-rule checker and benchmark budget merged after the alpha.2 tag.
+  Agent compliance and project-specific rulesets remain unverified or unsupported.
+
 ## [0.1.0-alpha.2]
 
 Integrated alpha delivery. This section identifies the package's source changes;

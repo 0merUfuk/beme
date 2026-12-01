@@ -1670,3 +1670,22 @@ install API.
 | Performance budget | Measured on the public seed corpus (`evals/benchmarks/seed-baseline.json`); warm p95 far below the 1 s NFR-008 target up to 200× scale | Meeting a usable SLO requires architecture expansion |
 | Promotion UX | Batch CLI first (ADR-010 governance) | CLI friction makes the learning loop unusable in dogfood |
 | Physical purge workflow | Implemented, resumable, idempotent, keyed content-free ledger; tested on synthetic data (ADR-027); running it on real data is an owner-run RED action | The user requests actual erasure |
+
+## ADR-048 — User-authored rules-only setup
+
+**Decision:** Extend the existing answers format with an explicit rules-only
+mode and a terminal interview; raise the bounded custom-rule capacity to 32
+lines of 500 characters. Apply without a selected or detected harness fails
+before writing; unsupported harnesses require explicit manual placement. Both
+modes retain the existing dry-run, source entries
+and managed blocks. Missing `rules_only` preserves existing behavior.
+
+**Alternatives:** Preset-only setup cannot express independent user rules;
+unbounded input conflicts with ingestion and instruction budgets.
+**Consequences:** Users can review an answers file and reuse it for apply and
+refresh; replacing answers first backs up the prior answers and managed entries.
+Project scope and verified agent compliance are not provided.
+**Reversibility:** Remove the managed block with setup; answers remain local.
+Older binaries cannot parse `rules_only`; restore the prior setup backup before
+a downgrade, if the older version must refresh the rules.
+**Reopen:** If scoped rulesets or measured harness limits require a new format.

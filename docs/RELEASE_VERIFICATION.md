@@ -2,7 +2,7 @@
 
 This document defines the release contract, not the live publication state.
 Use the exact GitHub tag, release, asset checksums and CI run to establish what
-has shipped. The current source targets `v0.1.0-alpha.2`; earlier published
+has shipped. The current source targets `v0.1.0-alpha.3`; earlier published
 tags remain immutable. ADR-041 records standing approval for verified alpha
 delivery, without overriding any separate merge hold or non-alpha gate.
 

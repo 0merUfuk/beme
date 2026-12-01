@@ -1,5 +1,20 @@
 # Be Me — Handoff (current execution snapshot)
 
+## Guided ruleset candidate
+
+- Added rules-only setup for user-authored global instructions, preserving
+  legacy answers. The terminal interview and answers-file flow remain bounded.
+- `make check` passed; contract validation 19/19. Three native-only release
+  controls were skipped locally and require CI. Documentation checks 25/25;
+  synthetic threat corpus 34/34. Isolated tests cover persistence, refresh,
+  managed instruction delivery and resolver lookup. Agent obedience and other
+  harnesses remain unverified.
+- A fresh-reader check found that setup could silently select no harness; apply
+  now refuses before writing, and the guide documents explicit selection.
+- Scope-aware rulesets, semantic conflict checks and behavioral measurement
+  remain unfinished. Exact-head CI and a fresh-reader rerun still apply.
+
+
 **Revision:** 25 — 2026-10-12
 **Position:** accepted integration committed and pushed; `v0.1.0-alpha.2`
 publication preparation follows ADR-041. The separately authorized local rollout
