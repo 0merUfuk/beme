@@ -9,8 +9,10 @@
   synthetic threat corpus 34/34. Isolated tests cover persistence, refresh,
   managed instruction delivery and resolver lookup. Agent obedience and other
   harnesses remain unverified.
+- A fresh-reader check found that setup could silently select no harness; apply
+  now refuses before writing, and the guide documents explicit selection.
 - Scope-aware rulesets, semantic conflict checks and behavioral measurement
-  remain unfinished. Exact-head CI and release gates still apply.
+  remain unfinished. Exact-head CI and a fresh-reader rerun still apply.
 
 
 **Revision:** 25 — 2026-10-12

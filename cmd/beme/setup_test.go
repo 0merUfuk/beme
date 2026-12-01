@@ -442,3 +442,30 @@ func TestSetupBacksUpEditedOrOrphanedManagedEntries(t *testing.T) {
 		t.Fatalf("orphaned entry not backed up: %q %v", backup, err)
 	}
 }
+
+func TestSetupRequiresHarnessOnCleanHome(t *testing.T) {
+	bin := buildBemeBinary(t, "beme")
+	home := t.TempDir()
+	cfg := filepath.Join(home, "cfg")
+	out, stderr, code := runSetup(t, bin, home, "", "setup", "--defaults", "--config", cfg)
+	if code != 0 || !strings.Contains(stderr, "no harness detected") || !strings.Contains(out, "dry run") {
+		t.Fatalf("dry run exit %d: %s %s", code, out, stderr)
+	}
+	out, stderr, code = runSetup(t, bin, home, "", "setup", "--defaults", "--config", cfg, "--apply", "--no-build")
+	if code != 2 || !strings.Contains(stderr, "no harness selected") {
+		t.Fatalf("apply exit %d: %s %s", code, out, stderr)
+	}
+	if _, err := os.Stat(cfg); !os.IsNotExist(err) {
+		t.Fatalf("failed apply wrote config: %v", err)
+	}
+	out, stderr, code = runSetup(t, bin, home, "", "setup", "--defaults", "--harness", "codex,claude-code", "--config", cfg, "--apply", "--no-build")
+	if code != 0 {
+		t.Fatalf("explicit apply exit %d: %s %s", code, out, stderr)
+	}
+	for _, target := range []string{filepath.Join(home, ".codex", "AGENTS.md"), filepath.Join(home, ".claude", "CLAUDE.md")} {
+		data, err := os.ReadFile(target)
+		if err != nil || !strings.Contains(string(data), setup.BlockBegin) {
+			t.Fatalf("missing selected harness %s: %v", target, err)
+		}
+	}
+}

@@ -137,6 +137,13 @@ func setupCmd(args []string) {
 		}
 	}
 
+	if len(harnesses) == 0 {
+		if apply {
+			fatalf(2, "error: no harness selected; pass --harness codex,claude-code (or choose another supported harness) before applying")
+		}
+		fmt.Fprintln(os.Stderr, "warning: no harness detected; select --harness before applying rules")
+	}
+
 	block := setup.Block(a)
 	rules := setup.Rules(a)
 	fmt.Printf("rules (%d):\n%s\n\n", len(rules), block)

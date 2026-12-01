@@ -11,6 +11,12 @@ beme setup --rules-only          # enter your own rules; preview first
 beme setup --rules-only --apply  # enter and install your own rules
 ```
 
+If no Codex or Claude Code home directory exists, setup does not guess a
+harness. Use `--harness codex`, `--harness claude-code`, or both; explicit
+selection creates the corresponding instruction file. Dry run warns when
+none is detected, and apply fails before writing. Cursor and Hermes require
+manual placement of the printed rules.
+
 ## What it writes
 - `<config>/rules/answers.json` — your answers, the single source of truth.
   When these change, previous answers and managed entries are backed up first.

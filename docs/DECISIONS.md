@@ -1675,7 +1675,9 @@ install API.
 
 **Decision:** Extend the existing answers format with an explicit rules-only
 mode and a terminal interview; raise the bounded custom-rule capacity to 32
-lines of 500 characters. Both modes retain the existing dry-run, source entries
+lines of 500 characters. Apply without a selected or detected harness fails
+before writing; unsupported harnesses require explicit manual placement. Both
+modes retain the existing dry-run, source entries
 and managed blocks. Missing `rules_only` preserves existing behavior.
 
 **Alternatives:** Preset-only setup cannot express independent user rules;
