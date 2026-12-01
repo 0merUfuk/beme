@@ -37,7 +37,7 @@ not installed-harness or human-benefit acceptance.
 code) · `partial` · `implemented` (code + tests) · `verified` (gate evidence).
 
 **Status counts** (derived from the rows below; CI-checked by
-`scripts/test_docs_consistency.py` D7): 88 rows — 82 implemented · 2 partial · 2 not-applicable-v1 · 2 active.
+`scripts/test_docs_consistency.py` D7): 89 rows — 83 implemented · 2 partial · 2 not-applicable-v1 · 2 active.
 
 ## Core and ownership
 
@@ -152,6 +152,7 @@ code) · `partial` · `implemented` (code + tests) · `verified` (gate evidence)
 | FR-092 | `beme brain status` claims no live-note counts when its bounded scan is incomplete, including an unreadable or over-limit type directory; it reports them as unknown with the reason (text and JSON) | WP12 | Deterministic over-limit vault (no timing) | `TestStatusReportsUnknownWhenLiveScanIsIncomplete`, `TestStatusReportsUnknownWhenOneTypeDirectoryIsUnreadable`, `TestBrainStatusPrintsUnknownForIncompleteLiveScan` (each fails on the previous behaviour) | implemented |
 | FR-093 | Release archives carry build-provenance attestations over the verified checksums, created by a job that cannot write repository contents | WP11 | Workflow structure tests | `scripts/test_release_workflow.py`; ADR-045; first effective on `v0.1.0-alpha.2` | implemented |
 | FR-094 | `beme setup` renders personal working rules from one validated answers file into a managed instruction block and Be Me entries; dry run by default, backed up, idempotent, byte-exact removable, never edits harness MCP configuration | WP8 | Isolated-HOME binary tests | `cmd/beme/setup_test.go`, `internal/setup/setup_test.go`; ADR-047 | implemented |
+| FR-095 | Setup accepts a bounded user-authored rules-only set without adding presets, preserving it across apply and refresh | WP8 | Isolated-HOME lifecycle and resolver test | `TestRulesOnlyApplyAndRefreshPreservesAllRules`, `TestRulesOnlyRenderAndRoundTrip`, ADR-048 | implemented |
 
 
 ## Non-functional requirements

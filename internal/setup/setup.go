@@ -18,8 +18,8 @@ import (
 
 const (
 	SchemaVersion = 1
-	MaxCustom     = 3
-	MaxCustomLen  = 200
+	MaxCustom     = 32
+	MaxCustomLen  = 500
 	MinDocLines   = 20
 	MaxDocLines   = 300
 	// BlockBegin/BlockEnd delimit the rules block in harness instruction
@@ -44,6 +44,7 @@ var KnownHarnesses = []string{"claude-code", "codex", "cursor", "hermes"}
 // Answers is the complete, validated interview result.
 type Answers struct {
 	SchemaVersion     int      `json:"schema_version"`
+	RulesOnly         bool     `json:"rules_only,omitempty"`
 	Evidence          bool     `json:"evidence_before_done"`
 	OneRecommendation bool     `json:"one_recommendation"`
 	Style             string   `json:"style"`      // short | balanced
@@ -103,6 +104,9 @@ func (a *Answers) Validate() error {
 	}
 	if err := ValidateDocLines(a.DocMaxLines); err != nil {
 		return err
+	}
+	if a.RulesOnly && len(a.Custom) == 0 {
+		return fmt.Errorf("answers: rules_only requires at least one custom rule")
 	}
 	if len(a.Custom) > MaxCustom {
 		return fmt.Errorf("answers: at most %d custom rules", MaxCustom)
@@ -172,6 +176,16 @@ type Rule struct {
 // Rules renders the ordered rule list from the answers.
 func Rules(a Answers) []Rule {
 	var texts []string
+	if a.RulesOnly {
+		for _, c := range a.Custom {
+			texts = append(texts, strings.TrimSpace(c))
+		}
+		out := make([]Rule, len(texts))
+		for i, t := range texts {
+			out[i] = Rule{ID: fmt.Sprintf("RULE-%03d", i+1), Title: title(t), Text: t}
+		}
+		return out
+	}
 	if a.Evidence {
 		texts = append(texts, "Never say done, fixed or passing without this turn's command output as proof.")
 	}
@@ -227,8 +241,8 @@ func title(t string) string {
 	if i := strings.IndexAny(t, ".:"); i > 0 && i < 60 {
 		t = t[:i]
 	}
-	if len(t) > 60 {
-		t = t[:60]
+	if runes := []rune(t); len(runes) > 60 {
+		t = string(runes[:60])
 	}
 	return strings.TrimSpace(t)
 }
@@ -277,6 +291,7 @@ type Question struct {
 func Questions() []Question {
 	d := Defaults()
 	return []Question{
+		{"rules_only", "Use only the rules you provide, without preset working rules?", "bool", nil, false},
 		{"evidence_before_done", "Must agents show command output before saying a task is done?", "bool", nil, d.Evidence},
 		{"one_recommendation", "For decisions you delegate, should agents give one recommendation instead of a menu?", "bool", nil, d.OneRecommendation},
 		{"style", "Answer style: short and direct, or balanced?", "choice", []string{"short", "balanced"}, d.Style},

@@ -64,7 +64,10 @@ func TestCustomRulesCannotForgeMarkersOrSpanLines(t *testing.T) {
 		}
 	}
 	a := Defaults()
-	a.Custom = []string{"a", "b", "c", "d"}
+	a.Custom = make([]string, MaxCustom+1)
+	for i := range a.Custom {
+		a.Custom[i] = "rule"
+	}
 	if err := a.Validate(); err == nil {
 		t.Error("more than MaxCustom custom rules must be rejected")
 	}
@@ -125,7 +128,7 @@ func TestQuestionsCoverEveryAnswerKey(t *testing.T) {
 	for _, q := range Questions() {
 		keys[q.Key] = true
 	}
-	for _, k := range []string{"evidence_before_done", "one_recommendation", "style", "report_failures", "autonomy", "ask_before", "review_doc_max_lines", "custom_rules"} {
+	for _, k := range []string{"rules_only", "evidence_before_done", "one_recommendation", "style", "report_failures", "autonomy", "ask_before", "review_doc_max_lines", "custom_rules"} {
 		if !keys[k] {
 			t.Errorf("no question for %q", k)
 		}
@@ -152,5 +155,31 @@ func TestTrailingBraceRejected(t *testing.T) {
 		if _, err := Parse([]byte(doc)); err == nil {
 			t.Errorf("trailing %q was accepted", tail)
 		}
+	}
+}
+
+func TestRulesOnlyRenderAndRoundTrip(t *testing.T) {
+	a := Defaults()
+	a.RulesOnly = true
+	a.Custom = []string{"First custom rule.", "Second custom rule.", "Third custom rule.", "Fourth custom rule."}
+	parsed, err := Parse(Marshal(a))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := Rules(parsed)
+	if len(rules) != len(a.Custom) {
+		t.Fatalf("got %d rules; want %d", len(rules), len(a.Custom))
+	}
+	for i, rule := range rules {
+		if rule.Text != a.Custom[i] {
+			t.Fatalf("rule %d = %q", i, rule.Text)
+		}
+	}
+	if strings.Contains(Block(parsed), "Act without asking") {
+		t.Fatal("rules-only added a preset")
+	}
+	a.Custom = nil
+	if err := a.Validate(); err == nil {
+		t.Fatal("empty rules-only set accepted")
 	}
 }
