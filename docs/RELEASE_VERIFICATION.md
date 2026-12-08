@@ -123,7 +123,7 @@ whole new workflow run, not "re-run failed jobs". A failed draft can be retried
 using the **whole workflow**:
 
 ```sh
-gh workflow run release.yml --ref main -f tag=v0.1.0-alpha.2
+gh workflow run release.yml --ref main -f tag=v0.1.0-alpha.3
 ```
 
 Do not rerun only the publisher: a new attempt must not reuse earlier-attempt
@@ -136,20 +136,26 @@ credentials, overwriting assets or weakening verification.
 
 ### Verifying a downloaded release
 
-From the GitHub release, download the archive for your platform and
-`SHA256SUMS` into the same directory, then check both the digest and the
-provenance before extracting:
+From a published GitHub release, download the archive for your platform and
+its checksum file into the same directory. Check the checksum using the name
+provided by that release, for example:
 
 ```sh
 shasum -a 256 -c SHA256SUMS --ignore-missing      # macOS
 sha256sum -c SHA256SUMS --ignore-missing          # Linux
-gh attestation verify beme_0.1.0-alpha.2_darwin_arm64.tar.gz --repo 0merUfuk/beme
 ```
 
-Replace the archive name with the one you downloaded. Build-provenance
-attestations exist from `v0.1.0-alpha.2` onward; earlier releases have
-checksums only. A checksum mismatch, or a missing or failed attestation for a
-release from `v0.1.0-alpha.2` onward, is a reason not to install that archive.
+Older releases may use `checksums.txt` and different archive names. When the
+release supplies build-provenance attestations, verify the downloaded archive:
+
+```sh
+gh attestation verify "$archive" --repo 0merUfuk/beme
+```
+
+Set `archive` to the downloaded filename first. A checksum mismatch, or a
+missing or failed attestation when the release requires one, is a reason not
+to install the archive. Consult the actual release and workflow evidence;
+a source version or tag by itself does not establish published artifacts.
 
 ## 3. Rollback
 
@@ -180,9 +186,15 @@ release from `v0.1.0-alpha.2` onward, is a reason not to install that archive.
 Review this template against the selected CHANGELOG section before creating the
 draft. This template is not a claim that the release has been published.
 
-> ### Be Me v0.1.0-alpha.2
+> ### Be Me v0.1.0-alpha.3
 >
 > Alpha. Local-only, offline, no telemetry. Not a stable contract.
+>
+> **User-authored rules**
+> - Create a rules-only set through the guided interview or an answers file.
+> - Previous setup rules are backed up before replacement; applying requires
+>   a detected or explicitly selected harness.
+> - Rule delivery and agent behavior remain separate verification steps.
 >
 > **Integrated work memory and effectiveness corrections**
 > - The same executable now serves the context runtime and non-canonical

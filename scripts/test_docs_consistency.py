@@ -370,6 +370,23 @@ if "historical" not in evaluation_approvals.lower() or "current" not in evaluati
     d25.append("evaluation approval procedure must distinguish historical and current gates")
 check("D25 evaluation lifecycle references the completed original freeze", not d25, "; ".join(d25))
 
+# --- D26: the candidate version, runbook and first-run harness guidance agree.
+version_match = re.search(r'^const version = "([^"]+)"', (ROOT / "cmd/beme/main.go").read_text(), re.M)
+version = version_match.group(1) if version_match else ""
+readme = (ROOT / "README.md").read_text()
+release_guide = (ROOT / "docs/RELEASE_VERIFICATION.md").read_text()
+setup_guide = (ROOT / "docs/SETUP.md").read_text()
+d26 = []
+if not version or f"Alpha source version: `v{version}`" not in readme:
+    d26.append("README candidate version differs from CLI")
+if not version or f"current source targets `v{version}`" not in release_guide:
+    d26.append("release guide candidate version differs from CLI")
+if not version or f"-f tag=v{version}" not in release_guide:
+    d26.append("release retry example differs from CLI")
+if "--harness codex,claude-code" not in setup_guide:
+    d26.append("setup guide omits combined harness syntax")
+check("D26 candidate version and setup examples agree", not d26, "; ".join(d26))
+
 passed = sum(1 for _, ok, _ in results if ok)
 failed = [n for n, ok, _ in results if not ok]
 print(f"\n{passed}/{len(results)} documentation-consistency checks passed")

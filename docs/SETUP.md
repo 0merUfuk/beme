@@ -12,7 +12,8 @@ beme setup --rules-only --apply  # enter and install your own rules
 ```
 
 If no Codex or Claude Code home directory exists, setup does not guess a
-harness. Use `--harness codex`, `--harness claude-code`, or both; explicit
+harness. Use `--harness codex`, `--harness claude-code`, or
+`--harness codex,claude-code` for both; explicit
 selection creates the corresponding instruction file. Dry run warns when
 none is detected, and apply fails before writing. Cursor and Hermes require
 manual placement of the printed rules.
