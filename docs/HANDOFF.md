@@ -160,6 +160,11 @@ acceptance label and inaccurate Python bootstrap wording; both are corrected
 in the current source. Its full replay was blocked by sandbox DNS and remains
 incomplete. Rerun acceptance with public dependencies available.
 
+A public-only reader at `4fb84d9` completed the synthetic CLI and MCP replay,
+make check, 19/19 contract checks, 26/26 documentation checks and 34/34
+public threat cases. It identified three misleading documentation statements;
+corrected here. Its review does not cover these later source bytes.
+
 ### Historical acceptance evidence
 
 **Historical source delivery (2026-10-11):** the accepted integration is recorded in

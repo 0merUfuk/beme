@@ -63,4 +63,5 @@ files at session start. Installation alone does not prove a harness read them.
 The entries are advisory and only help when an agent calls the resolver, which
 Claude Code rarely did in measurements. Whether agents then follow the rules is
 not guaranteed; start a new session and ask it to list the rules to confirm they
-loaded. A transcript checker for rule violations is not shipped yet.
+loaded. The installed CLI does not include a transcript checker; the public
+repository contains a separate synthetic evaluation helper.

@@ -91,7 +91,7 @@ table above, or whatever `--config` / `BEME_CONFIG_HOME` points at).
 ```yaml
 # <config>/sources/my-notes.yaml
 schema_version: "1"
-source_id: my-notes                 # stable identifier; used in record IDs
+source_id: my-notes                 # stable source identifier
 type: directory                     # directory | git_repository
 root: /absolute/path/to/knowledge   # absolute path to the source tree
 purpose: [reusable_knowledge]

@@ -189,7 +189,7 @@ downloaded-artifact behavior or native model use.
 | Category | State | Evidence / blocker |
 |---|---|---|
 | Engineering acceptance | accepted source committed; publication corrections tracked separately | independent corrective review and parent replay complete; final release head still requires its own CI |
-| Merge authorization | historical explicit hold remains until the owner lifts it | an unanswered approval request is not consent |
+| Merge authorization | historical hold applied to an earlier candidate | current authorization and gates are recorded in HANDOFF §1; an unanswered request is not consent |
 | Release verification | governed by exact-head CI, artifact checks and the actual GitHub release | historical P1–P5 results are not evidence for a newer package; see RELEASE_VERIFICATION.md |
 | Personal effectiveness demonstrated | not_run / unmeasured | truthful mechanisms and constructed grades are not separately approved real-task measurement |
 
