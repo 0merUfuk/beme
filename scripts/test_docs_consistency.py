@@ -385,6 +385,8 @@ if not version or f"-f tag=v{version}" not in release_guide:
     d26.append("release retry example differs from CLI")
 if "published `v0.1.0-alpha.1` does not include `beme setup`" not in readme:
     d26.append("README omits the published alpha.1 setup limitation")
+if "parser also prepends an extra `-`" not in " ".join(readme.split()):
+    d26.append("README omits the published alpha.1 parser limitation")
 if "--harness codex,claude-code" not in setup_guide:
     d26.append("setup guide omits combined harness syntax")
 check("D26 candidate version and setup examples agree", not d26, "; ".join(d26))

@@ -14,7 +14,7 @@
 - A later independent reader found stale candidate-version examples; the
   guides now distinguish source versions from published artifacts, guarded by
   D26. A subsequent reader found that alpha.1 lacks the setup wizard; the
-  README now directs alpha.1 users to its tagged operations guide.
+  README now identifies the alpha.1 wizard and parser limitations.
 - Scope-aware rulesets, semantic conflict checks and behavioral measurement
   remain unfinished. Exact-head CI and a fresh-reader rerun still apply.
 
