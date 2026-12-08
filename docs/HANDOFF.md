@@ -18,6 +18,9 @@
   guides now distinguish source versions from published artifacts, guarded by
   D26. A subsequent reader found that alpha.1 lacks the setup wizard; the
   README now identifies the alpha.1 wizard and parser limitations.
+- A fresh reader found refresh could broaden harness delivery. Refresh now
+  selects only existing managed blocks unless `--harness` is explicit (ADR-049);
+  a two-harness regression covers preservation and explicit expansion.
 - Scope-aware rulesets, semantic conflict checks and behavioral measurement
   remain unfinished. Exact-head CI and a fresh-reader rerun still apply.
 

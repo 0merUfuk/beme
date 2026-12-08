@@ -53,7 +53,7 @@ func setupCmd(args []string) {
 	fs.StringVar(&cfgFlag, "config", "", "config directory override")
 	fs.StringVar(&answersFile, "answers", "", "JSON answers file (non-interactive; see --print-questions)")
 	fs.BoolVar(&useDefaults, "defaults", false, "use the recommended defaults without asking")
-	fs.StringVar(&harnessCSV, "harness", "", "comma list: claude-code,codex,cursor,hermes (default: detected)")
+	fs.StringVar(&harnessCSV, "harness", "", "comma list: claude-code,codex,cursor,hermes (default: detected; refresh: installed)")
 	fs.BoolVar(&apply, "apply", false, "write the files (default is a dry run that writes nothing)")
 	fs.BoolVar(&refresh, "refresh", false, "re-render from the saved answers.json")
 	fs.BoolVar(&remove, "remove", false, "remove the managed rules block from the harness files")
@@ -74,6 +74,9 @@ func setupCmd(args []string) {
 		fatalf(1, "error: %v", err)
 	}
 	harnesses, err := pickHarnesses(harnessCSV)
+	if err == nil && refresh && harnessCSV == "" {
+		harnesses, err = installedRuleHarnesses()
+	}
 	if err != nil {
 		fatalf(2, "error: %v", err)
 	}
@@ -252,6 +255,29 @@ func pickHarnesses(csv string) ([]string, error) {
 		}
 		if !seen[h] {
 			seen[h] = true
+			out = append(out, h)
+		}
+	}
+	return out, nil
+}
+
+// installedRuleHarnesses limits refresh to instruction files already carrying
+// this setup's managed block. Adding a new harness requires explicit selection.
+func installedRuleHarnesses() ([]string, error) {
+	var out []string
+	for _, h := range setup.KnownHarnesses {
+		target, err := targetFile(h)
+		if err != nil {
+			continue
+		}
+		data, err := os.ReadFile(target)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("inspect %s: %w", target, err)
+		}
+		if bytes.Contains(data, []byte(rulesMarkers.begin)) || bytes.Contains(data, []byte(rulesMarkers.end)) {
 			out = append(out, h)
 		}
 	}

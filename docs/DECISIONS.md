@@ -1689,3 +1689,16 @@ Project scope and verified agent compliance are not provided.
 Older binaries cannot parse `rules_only`; restore the prior setup backup before
 a downgrade, if the older version must refresh the rules.
 **Reopen:** If scoped rulesets or measured harness limits require a new format.
+
+## ADR-049 — Refresh only already-installed rule blocks
+
+**Status:** accepted for the alpha candidate. **Context:** automatic harness
+redetection during refresh could add instructions to a newly detected harness,
+expanding delivery without explicit selection. **Decision:** when `--harness`
+is omitted, refresh targets only supported instruction files already containing
+the managed rules block; adding a target requires explicit `--harness`.
+**Alternatives:** redetect every installed harness (unexpectedly expands delivery)
+or require selection on every refresh (unnecessary repetition). **Consequences:**
+a refresh with no existing managed target needs an explicit selection. **Rollback:**
+restore redetection only with an explicit, reviewed product decision; reopen if
+installation state needs a durable cross-harness registry.

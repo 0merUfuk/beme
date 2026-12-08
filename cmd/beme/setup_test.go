@@ -470,3 +470,33 @@ func TestSetupRequiresHarnessOnCleanHome(t *testing.T) {
 		}
 	}
 }
+
+func TestSetupRefreshDoesNotAddDetectedHarness(t *testing.T) {
+	bin := buildBemeBinary(t, "beme")
+	home, cfg, _ := setupHome(t, "")
+	codexDir := filepath.Join(home, ".codex")
+	if err := os.MkdirAll(codexDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"--config", cfg, "--no-build", "--apply"}
+	if out, stderr, code := runSetup(t, bin, home, "", append([]string{"setup", "--defaults", "--harness", "codex"}, args...)...); code != 0 {
+		t.Fatalf("initial setup exit %d: %s %s", code, out, stderr)
+	}
+	claudeTarget := filepath.Join(home, ".claude", "CLAUDE.md")
+	if out, stderr, code := runSetup(t, bin, home, "", append([]string{"setup", "--refresh"}, args...)...); code != 0 {
+		t.Fatalf("refresh exit %d: %s %s", code, out, stderr)
+	}
+	if _, err := os.Stat(claudeTarget); !os.IsNotExist(err) {
+		t.Fatalf("refresh unexpectedly added Claude instructions: %v", err)
+	}
+	codexTarget := filepath.Join(codexDir, "AGENTS.md")
+	if data, err := os.ReadFile(codexTarget); err != nil || !bytes.Contains(data, []byte(setup.BlockBegin)) {
+		t.Fatalf("Codex block missing after refresh: %v", err)
+	}
+	if out, stderr, code := runSetup(t, bin, home, "", append([]string{"setup", "--refresh", "--harness", "claude-code"}, args...)...); code != 0 {
+		t.Fatalf("explicit refresh exit %d: %s %s", code, out, stderr)
+	}
+	if _, err := os.Stat(claudeTarget); err != nil {
+		t.Fatalf("explicit selection did not add Claude instructions: %v", err)
+	}
+}

@@ -51,7 +51,9 @@ Rules installed here are global for the selected harness files. Project-specific
 rulesets and automatic application to other harnesses are not supported yet.
 
 ## Change or undo
-- Edit `answers.json`, then `beme setup --refresh --apply`.
+- Edit `answers.json`, then `beme setup --refresh --apply`. Refresh updates
+  only instruction files already carrying the managed block. To add another
+  harness, select it explicitly with `--harness`.
 - `beme setup --remove --apply` removes the block and restores your file's
   other content byte for byte. Your answers and entries are kept.
 - Older binaries do not understand `rules_only` answers. Before downgrading,
