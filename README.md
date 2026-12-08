@@ -131,8 +131,8 @@ beme setup            # dry run first; add --apply to write
 ```
 
 The published `v0.1.0-alpha.1` does not include `beme setup`. Its Markdown
-parser also prepends an extra `-` to the body of standard frontmatter entries;
-do not assume its resolved text matches the source. The
+parser leaves an extra `-` in standard frontmatter entries and can return only
+`-` instead of the rule text; do not assume resolved text matches the source. The
 [tagged operations guide](https://github.com/0merUfuk/beme/blob/v0.1.0-alpha.1/docs/OPERATIONS.md)
 describes that version's commands but omits source-registration steps. To use
 the wizard and corrected parser before a newer release is published, build the
