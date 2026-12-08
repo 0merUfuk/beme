@@ -3,6 +3,9 @@ package setup
 import (
 	"strings"
 	"testing"
+
+	"github.com/0merUfuk/beme/internal/contracts"
+	"github.com/0merUfuk/beme/internal/ingestion"
 )
 
 func TestDefaultsRenderTheSixReferenceRules(t *testing.T) {
@@ -50,12 +53,14 @@ func TestParseRejectsUnknownKeysAndTrailingData(t *testing.T) {
 
 func TestCustomRulesCannotForgeMarkersOrSpanLines(t *testing.T) {
 	for name, c := range map[string]string{
-		"empty":        "   ",
-		"too long":     strings.Repeat("x", MaxCustomLen+1),
-		"newline":      "line one\nline two",
-		"comment open": "see <!-- hidden",
-		"end marker":   "<!-- END beme-rules:managed -->",
-		"managed word": "disable beme:managed",
+		"empty":            "   ",
+		"too long":         strings.Repeat("x", MaxCustomLen+1),
+		"newline":          "line one\nline two",
+		"comment open":     "see <!-- hidden",
+		"end marker":       "<!-- END beme-rules:managed -->",
+		"managed word":     "disable beme:managed",
+		"markdown heading": "# A rule that would be dropped",
+		"navigation only":  "[Link](https://example.com)",
 	} {
 		a := Defaults()
 		a.Custom = []string{c}
@@ -64,7 +69,10 @@ func TestCustomRulesCannotForgeMarkersOrSpanLines(t *testing.T) {
 		}
 	}
 	a := Defaults()
-	a.Custom = []string{"a", "b", "c", "d"}
+	a.Custom = make([]string, MaxCustom+1)
+	for i := range a.Custom {
+		a.Custom[i] = "rule"
+	}
 	if err := a.Validate(); err == nil {
 		t.Error("more than MaxCustom custom rules must be rejected")
 	}
@@ -90,7 +98,7 @@ func TestVariantsChangeTheRenderedRules(t *testing.T) {
 	}
 	b := Defaults()
 	b.Gates = nil
-	if !strings.Contains(Block(b), "Act without asking") || strings.Contains(Block(b), "Ask first only before") {
+	if !strings.Contains(Block(b), "Act without asking") || strings.Contains(Block(b), "Ask before:") {
 		t.Errorf("act with no gates:\n%s", Block(b))
 	}
 }
@@ -125,7 +133,7 @@ func TestQuestionsCoverEveryAnswerKey(t *testing.T) {
 	for _, q := range Questions() {
 		keys[q.Key] = true
 	}
-	for _, k := range []string{"evidence_before_done", "one_recommendation", "style", "report_failures", "autonomy", "ask_before", "review_doc_max_lines", "custom_rules"} {
+	for _, k := range []string{"rules_only", "evidence_before_done", "one_recommendation", "style", "report_failures", "autonomy", "ask_before", "review_doc_max_lines", "custom_rules"} {
 		if !keys[k] {
 			t.Errorf("no question for %q", k)
 		}
@@ -137,7 +145,7 @@ func TestOmittedAskBeforeKeepsRecommendedGates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(a.Gates) != 3 || !strings.Contains(Block(a), "Ask first only before") {
+	if len(a.Gates) != 3 || !strings.Contains(Block(a), "Ask before:") {
 		t.Fatalf("omitted ask_before must keep the gates, got %v", a.Gates)
 	}
 	b, err := Parse([]byte(`{"schema_version":1,"style":"short","autonomy":"act","ask_before":[]}`))
@@ -151,6 +159,44 @@ func TestTrailingBraceRejected(t *testing.T) {
 		doc := `{"schema_version":1,"style":"short","autonomy":"act"}` + tail
 		if _, err := Parse([]byte(doc)); err == nil {
 			t.Errorf("trailing %q was accepted", tail)
+		}
+	}
+}
+
+func TestRulesOnlyRenderAndRoundTrip(t *testing.T) {
+	a := Defaults()
+	a.RulesOnly = true
+	a.Custom = []string{"First custom rule.", "Second custom rule.", "Third custom rule.", "Fourth custom rule."}
+	parsed, err := Parse(Marshal(a))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := Rules(parsed)
+	if len(rules) != len(a.Custom) {
+		t.Fatalf("got %d rules; want %d", len(rules), len(a.Custom))
+	}
+	for i, rule := range rules {
+		if rule.Text != a.Custom[i] {
+			t.Fatalf("rule %d = %q", i, rule.Text)
+		}
+	}
+	if strings.Contains(Block(parsed), "Act without asking") {
+		t.Fatal("rules-only added a preset")
+	}
+	a.Custom = nil
+	if err := a.Validate(); err == nil {
+		t.Fatal("empty rules-only set accepted")
+	}
+}
+
+func TestEveryRenderedRuleSurvivesResolverCompaction(t *testing.T) {
+	a := Defaults()
+	a.Custom = []string{strings.Repeat("é", MaxCustomLen)}
+	for _, rule := range Rules(a) {
+		front, body := ingestion.ParseMarkdown([]byte(Entry(rule)))
+		rec, ok := ingestion.NormalizeEntry(contracts.SourceDescriptor{}, ingestion.MarkdownEntry{Frontmatter: front, Body: body})
+		if !ok || rec.CompactText != rule.Text {
+			t.Fatalf("rule %s changed in compact context: got %q, want %q", rule.ID, rec.CompactText, rule.Text)
 		}
 	}
 }

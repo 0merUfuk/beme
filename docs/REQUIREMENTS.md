@@ -37,7 +37,7 @@ not installed-harness or human-benefit acceptance.
 code) · `partial` · `implemented` (code + tests) · `verified` (gate evidence).
 
 **Status counts** (derived from the rows below; CI-checked by
-`scripts/test_docs_consistency.py` D7): 88 rows — 82 implemented · 2 partial · 2 not-applicable-v1 · 2 active.
+`scripts/test_docs_consistency.py` D7): 89 rows — 83 implemented · 2 partial · 2 not-applicable-v1 · 2 active.
 
 ## Core and ownership
 
@@ -152,13 +152,14 @@ code) · `partial` · `implemented` (code + tests) · `verified` (gate evidence)
 | FR-092 | `beme brain status` claims no live-note counts when its bounded scan is incomplete, including an unreadable or over-limit type directory; it reports them as unknown with the reason (text and JSON) | WP12 | Deterministic over-limit vault (no timing) | `TestStatusReportsUnknownWhenLiveScanIsIncomplete`, `TestStatusReportsUnknownWhenOneTypeDirectoryIsUnreadable`, `TestBrainStatusPrintsUnknownForIncompleteLiveScan` (each fails on the previous behaviour) | implemented |
 | FR-093 | Release archives carry build-provenance attestations over the verified checksums, created by a job that cannot write repository contents | WP11 | Workflow structure tests | `scripts/test_release_workflow.py`; ADR-045; first effective on `v0.1.0-alpha.2` | implemented |
 | FR-094 | `beme setup` renders personal working rules from one validated answers file into a managed instruction block and Be Me entries; dry run by default, backed up, idempotent, byte-exact removable, never edits harness MCP configuration | WP8 | Isolated-HOME binary tests | `cmd/beme/setup_test.go`, `internal/setup/setup_test.go`; ADR-047 | implemented |
+| FR-095 | Setup accepts a bounded user-authored rules-only set without adding presets, preserving it across apply and refresh | WP8 | Isolated-HOME lifecycle and resolver test | `TestRulesOnlyApplyAndRefreshPreservesAllRules`, `TestRulesOnlyRenderAndRoundTrip`, `TestEveryRenderedRuleSurvivesResolverCompaction`, `TestSetupRequiresHarnessOnCleanHome`, `TestSetupRefreshDoesNotAddDetectedHarness`, ADR-048–049 | implemented |
 
 
 ## Non-functional requirements
 
 | ID | Requirement (summary) | Verification method | Evidence | Status |
 |---|---|---|---|---|
-| NFR-001 Reliability | No completion claim without required evidence; incomplete runs cannot mark state complete | Process gate: evidence recorded in HANDOFF | `docs/HANDOFF.md`, `docs/RELEASE_VERIFICATION.md`, release workflow/helper regressions and checked native-command failure controls (ADR-041); `scripts/test_docs_consistency.py` covers tracked-public guide sharing, continuation, original-evaluation lifecycle, temporary roots and actual managed-adapter targets/effects alongside the independent fresh-reader gate; `internal/brain/capture_accounting_test.go` and `internal/brain/capture_accounting_read_test.go` distinguish refused observations, attempted/accepted work and persisted notes | active |
+| NFR-001 Reliability | No completion claim without required evidence; incomplete runs cannot mark state complete | Process gate: evidence recorded in HANDOFF | `docs/HANDOFF.md`, `docs/RELEASE_VERIFICATION.md`, release workflow/helper regressions and checked native-command failure controls (ADR-041); `scripts/test_docs_consistency.py` covers candidate-version guidance (D26), tracked-public guide sharing, continuation, original-evaluation lifecycle, temporary roots and actual managed-adapter targets/effects alongside the independent fresh-reader gate; `internal/brain/capture_accounting_test.go` and `internal/brain/capture_accounting_read_test.go` distinguish refused observations, attempted/accepted work and persisted notes | active |
 | NFR-002 Determinism | Identical source revisions, capability, request, policy, index version → structurally stable packs | Pack snapshot stability tests (WP5) | `TestDeterministicPacks`| implemented |
 | NFR-003 Privacy | Forbidden profile leakage rate zero in the defined regression corpus | Privacy corpus runner (WP10) | Shared threat registry (`privacycorpus.NewSuite`): all §19 cases plus supplementary S1–S4 executed and passing behind positive controls, none `not_run` (`TestPrivacyCorpusDeterministic`, runner `TestThreatCorpusRunner`); work-safe construction test; scan gate| implemented |
 | NFR-004 Security | Authority and scope assigned by trusted config/ingestion paths, never source content or model arguments | Threat corpus 100% pass (WP10) | Injection-clamp + elevation-rejection + capability-binding tests| implemented |

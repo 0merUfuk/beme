@@ -1,12 +1,35 @@
 # Be Me — Handoff (current execution snapshot)
 
-**Revision:** 25 — 2026-10-12
-**Position:** accepted integration committed and pushed; `v0.1.0-alpha.2`
-publication preparation follows ADR-041. The separately authorized local rollout
-verified installed CLI and fresh configured MCP connections, not model use.
-Canonical source/evidence status is in §1. Live merge, CI and publication state
-must be read from the linked GitHub objects; historical results are not evidence
-for a different release commit.
+## Guided ruleset candidate
+
+- Added rules-only setup for user-authored global instructions, preserving
+  legacy answers. The terminal interview and answers-file flow remain bounded.
+- `make check` passed; contract validation 19/19. Three native-only release
+  controls were skipped locally and require CI. Documentation checks 25/25;
+  synthetic threat corpus 34/34. Isolated tests cover persistence, refresh,
+  managed instruction delivery and resolver lookup. Agent obedience and other
+  harnesses remain unverified.
+- A fresh-reader check found that setup could silently select no harness; apply
+  now refuses before writing, and the guide documents explicit selection.
+- Fresh-reader testing found resolver snippets could truncate long rules. Setup
+  now bounds rules at 240 characters and rejects text ingestion would alter;
+  a synthetic test checks every rendered rule survives compacting exactly.
+- A later independent reader found stale candidate-version examples; the
+  guides now distinguish source versions from published artifacts, guarded by
+  D26. A subsequent reader found that alpha.1 lacks the setup wizard; the
+  README now identifies the alpha.1 wizard and parser limitations.
+- A fresh reader found refresh could broaden harness delivery. Refresh now
+  selects only existing managed blocks unless `--harness` is explicit (ADR-049);
+  a two-harness regression covers preservation and explicit expansion.
+- Scope-aware rulesets, semantic conflict checks and behavioral measurement
+  remain unfinished. Exact-head CI and a fresh-reader rerun still apply.
+
+
+**Current position:** the source version is `v0.1.0-alpha.3`; its ruleset
+candidate is under review. The [release list](https://github.com/0merUfuk/beme/releases)
+and exact-head CI establish publication, not this source version. A prior local
+rollout verified installed CLI and configured MCP connections, not model use.
+See §1 for the status and limits. The revision notes below are historical.
 
 **Rev 31 — 2026-11-02:** PR 5 review fixes: omitted `ask_before` keeps the recommended gates; trailing JSON rejected; build/doctor failures now fail setup; per-question re-prompts; atomic entry replacement; quoted next-step commands; existing source descriptor noted not silently ignored; `bench-check` runs in CI; checker R5-under no longer treats unrelated questions as confirmation.
 
@@ -127,7 +150,27 @@ release decision (see §1).
 
 ## 1. Status
 
-**Source delivery (2026-10-11):** the accepted integration is recorded in
+The source version is `v0.1.0-alpha.3`. The guided ruleset changes are a
+candidate, not proof of a published release. Read [PR #7](https://github.com/0merUfuk/beme/pull/7),
+exact-head CI and the [release list](https://github.com/0merUfuk/beme/releases)
+for live state. Earlier independent review covered a previous source revision;
+live-model benefit remains `not_run`. Fresh-reader acceptance, verified
+publication and actual agent behavior remain separate gates. The records below
+are historical evidence.
+
+A fresh public-only reader at `0825a08` identified a stale historical
+acceptance label and inaccurate Python bootstrap wording; both are corrected
+in the current source. Its full replay was blocked by sandbox DNS and remains
+incomplete. Rerun acceptance with public dependencies available.
+
+A public-only reader at `4fb84d9` completed the synthetic CLI and MCP replay,
+make check, 19/19 contract checks, 26/26 documentation checks and 34/34
+public threat cases. It identified three misleading documentation statements;
+corrected here. Its review does not cover these later source bytes.
+
+### Historical acceptance evidence
+
+**Historical source delivery (2026-10-11):** the accepted integration is recorded in
 [`bbb63fe`](https://github.com/0merUfuk/beme/commit/bbb63feaa4a4728fd6c3a05f4db0aa4f9dca4128)
 (functional source) and
 [`ed7de4f`](https://github.com/0merUfuk/beme/commit/ed7de4f1e0e39203aeeb90d158600123588e6e28)
@@ -136,14 +179,10 @@ release decision (see §1).
 were read back. The branch preserves all public PR #1/#2 dependencies rather
 than cherry-picking their dependents onto older main.
 
-**Publication is a separate gate:** the source version is `v0.1.0-alpha.2`.
-Use the [release list](https://github.com/0merUfuk/beme/releases) and exact-head
-CI to establish what is actually published. The publication review identified
-POSIX-only fixtures accidentally selected on Windows, missing intermediate
-native-command exit checks in Windows smoke, and an inherited private-marker
-residue. Their corrections and release automation require separate verification;
-the earlier source seal does not cover those new bytes. The historical explicit
-merge hold must be lifted by the owner before landing the package on main.
+**Historical publication review:** the earlier alpha.2 candidate required
+fresh verification after correcting Windows fixtures, native-command failure
+checks and a private-marker residue. Those observations do not establish the
+current candidate's release state or impose the historical merge hold.
 
 **First native publication CI:** run
 [38154574257](https://github.com/0merUfuk/beme/actions/runs/38154574257) tested
@@ -231,8 +270,8 @@ not install skills or print prompt hooks. Cursor/Hermes refuse without writing.
 All adapter guides now distinguish these effects from manual contracts, and
 the docs gate scans the complete Git-tracked Markdown inventory, including
 adapters/templates. This corrects instructions, not adds another installer.
-Native fixture acceptance and corrected-revision fresh-reader acceptance remain
-required before publication.
+At that point, native fixture and corrected-revision fresh-reader acceptance
+remained required before publication.
 
 **Native acceptance at `d62b30d`:** run
 [38170961639](https://github.com/0merUfuk/beme/actions/runs/38170961639)
@@ -265,9 +304,9 @@ control remain byte-identical. Parent full local gates passed: 365 top-level
 tests / 685 passing test events across 18 packages, six-package race checks,
 public validation (19 passed, 0 failed), docs (25/25), separation, release-helper,
 build, vet, formatting, privacy scan and threat corpus. Only the two opt-in live
-harness integration tests were skipped. The correction still requires its own
-exact-head native CI. Documentation acceptance does not lift the owner merge
-hold or claim a published release.
+harness integration tests were skipped. At that point the correction still required exact-head native CI. That
+documentation acceptance did not lift the then-existing owner merge hold or
+claim a published release.
 
 **Local installation:** the earlier accepted snapshot was installed through
 existing entrypoints with rollback copies. Installed CLI, a synthetic
@@ -381,11 +420,11 @@ integrity. The owner directory (including `blinded/`) is **not** shareable with
 reviewers; only `reviewer-packet` is. Reviewer completeness/nonwaiver covers the
 supplied review set, not a frozen expected roster or authenticated identities.
 
-**Still not_run / not claimed:** parent independent acceptance of this new seal,
-installed native/fork delivery, live model/private-corpus outcomes, real note
-migration, Linux/Windows runtime acceptance, deployment/release or human benefit.
-Next: independently replay the new sealed source and every review finding;
-obtain separate owner authorization for any real-data, installed or paid action.
+**Historical first-pass status:** at that point, parent independent acceptance
+of the new seal, installed native/fork delivery, live model/private-corpus
+outcomes, migration, native Linux/Windows acceptance, release and benefit were
+not claimed. Later corrective-cycle results are recorded above; current gates
+are in the opening status and the release procedure.
 
 ### Historical first-integration verification (before corrective review)
 

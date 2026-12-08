@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -45,19 +46,20 @@ func setupCmd(args []string) {
 	fs := flag.NewFlagSet("setup", flag.ContinueOnError)
 	fs.SetOutput(os.Stderr)
 	var (
-		cfgFlag, answersFile, harnessCSV string
-		useDefaults, apply, refresh      bool
-		remove, printQ, noBuild          bool
+		cfgFlag, answersFile, harnessCSV   string
+		useDefaults, apply, refresh        bool
+		remove, printQ, noBuild, rulesOnly bool
 	)
 	fs.StringVar(&cfgFlag, "config", "", "config directory override")
 	fs.StringVar(&answersFile, "answers", "", "JSON answers file (non-interactive; see --print-questions)")
 	fs.BoolVar(&useDefaults, "defaults", false, "use the recommended defaults without asking")
-	fs.StringVar(&harnessCSV, "harness", "", "comma list: claude-code,codex,cursor,hermes (default: detected)")
+	fs.StringVar(&harnessCSV, "harness", "", "comma list: claude-code,codex,cursor,hermes (default: detected; refresh: installed)")
 	fs.BoolVar(&apply, "apply", false, "write the files (default is a dry run that writes nothing)")
 	fs.BoolVar(&refresh, "refresh", false, "re-render from the saved answers.json")
 	fs.BoolVar(&remove, "remove", false, "remove the managed rules block from the harness files")
 	fs.BoolVar(&printQ, "print-questions", false, "print the interview as JSON (lets any agent ask it)")
 	fs.BoolVar(&noBuild, "no-build", false, "do not run build and doctor after --apply")
+	fs.BoolVar(&rulesOnly, "rules-only", false, "interview for your own rules without presets")
 	if err := fs.Parse(args); err != nil {
 		os.Exit(2)
 	}
@@ -72,10 +74,16 @@ func setupCmd(args []string) {
 		fatalf(1, "error: %v", err)
 	}
 	harnesses, err := pickHarnesses(harnessCSV)
+	if err == nil && refresh && harnessCSV == "" {
+		harnesses, err = installedRuleHarnesses()
+	}
 	if err != nil {
 		fatalf(2, "error: %v", err)
 	}
 
+	if rulesOnly && (refresh || answersFile != "" || useDefaults || remove) {
+		fatalf(2, "error: --rules-only is an interview; use rules_only in an answers file for non-interactive setup")
+	}
 	if remove {
 		for _, h := range harnesses {
 			target, terr := targetFile(h)
@@ -122,9 +130,21 @@ func setupCmd(args []string) {
 		if fi, serr := os.Stdin.Stat(); serr != nil || fi.Mode()&os.ModeCharDevice == 0 {
 			fatalf(2, "error: no terminal to ask questions on; pass --answers FILE, --defaults, or run `beme setup --print-questions` and let your agent ask them")
 		}
-		if a, err = interview(os.Stdin, os.Stdout); err != nil {
+		if rulesOnly {
+			a, err = interviewRulesOnly(os.Stdin, os.Stdout)
+		} else {
+			a, err = interview(os.Stdin, os.Stdout)
+		}
+		if err != nil {
 			fatalf(1, "error: %v", err)
 		}
+	}
+
+	if len(harnesses) == 0 {
+		if apply {
+			fatalf(2, "error: no harness selected; pass --harness codex,claude-code (or choose another supported harness) before applying")
+		}
+		fmt.Fprintln(os.Stderr, "warning: no harness detected; select --harness before applying rules")
 	}
 
 	block := setup.Block(a)
@@ -150,6 +170,11 @@ func setupCmd(args []string) {
 
 	backupDir := filepath.Join(cfgDir, "backups")
 	stamp := time.Now().UTC().Format("20060102T150405Z")
+	if backup, err := backupRules(rulesDir, backupDir, setup.Marshal(a), rules); err != nil {
+		fatalf(1, "error: could not back up existing rules: %v", err)
+	} else if backup != "" {
+		fmt.Printf("backup %s\n", backup)
+	}
 	if err := applyRules(cfgDir, rulesDir, a, rules); err != nil {
 		fatalf(1, "error: %v", err)
 	}
@@ -234,6 +259,83 @@ func pickHarnesses(csv string) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+// installedRuleHarnesses limits refresh to instruction files already carrying
+// this setup's managed block. Adding a new harness requires explicit selection.
+func installedRuleHarnesses() ([]string, error) {
+	var out []string
+	for _, h := range setup.KnownHarnesses {
+		target, err := targetFile(h)
+		if err != nil {
+			continue
+		}
+		data, err := os.ReadFile(target)
+		if os.IsNotExist(err) {
+			continue
+		}
+		if err != nil {
+			return nil, fmt.Errorf("inspect %s: %w", target, err)
+		}
+		if bytes.Contains(data, []byte(rulesMarkers.begin)) || bytes.Contains(data, []byte(rulesMarkers.end)) {
+			out = append(out, h)
+		}
+	}
+	return out, nil
+}
+
+// backupRules preserves prior setup-managed answers and entries before replacement.
+func backupRules(rulesDir, backupDir string, next []byte, rules []setup.Rule) (string, error) {
+	answers, err := os.ReadFile(filepath.Join(rulesDir, "answers.json"))
+	answersPresent := err == nil
+	if err != nil && !os.IsNotExist(err) {
+		return "", err
+	}
+	entries, err := os.ReadDir(filepath.Join(rulesDir, "entries"))
+	if err != nil && !os.IsNotExist(err) {
+		return "", err
+	}
+	previous := make(map[string][]byte)
+	for _, entry := range entries {
+		if entry.IsDir() || !managedRuleFile.MatchString(entry.Name()) {
+			continue
+		}
+		data, err := os.ReadFile(filepath.Join(rulesDir, "entries", entry.Name()))
+		if err != nil {
+			return "", err
+		}
+		previous[entry.Name()] = data
+	}
+	if !answersPresent && len(previous) == 0 {
+		return "", nil
+	}
+	same := answersPresent && bytes.Equal(answers, next) && len(previous) == len(rules)
+	for _, rule := range rules {
+		if !bytes.Equal(previous[rule.ID+".md"], []byte(setup.Entry(rule))) {
+			same = false
+		}
+	}
+	if same {
+		return "", nil
+	}
+	if err := os.MkdirAll(backupDir, 0700); err != nil {
+		return "", err
+	}
+	dst, err := os.MkdirTemp(backupDir, "rules-pre-setup-")
+	if err != nil {
+		return "", err
+	}
+	if answersPresent {
+		if err := os.WriteFile(filepath.Join(dst, "answers.json"), answers, 0600); err != nil {
+			return "", err
+		}
+	}
+	for name, data := range previous {
+		if err := os.WriteFile(filepath.Join(dst, name), data, 0600); err != nil {
+			return "", err
+		}
+	}
+	return dst, nil
 }
 
 // applyRules writes the answers file, the managed RULE-*.md entries and the
@@ -352,6 +454,33 @@ func tomlCfg(cfgFlag string) string {
 		return ""
 	}
 	return fmt.Sprintf(", \"--config\", %q", cfgFlag)
+}
+
+// interviewRulesOnly collects user-authored rules without adding preset rules.
+func interviewRulesOnly(r io.Reader, w io.Writer) (setup.Answers, error) {
+	a := setup.Defaults()
+	a.RulesOnly = true
+	sc := bufio.NewScanner(r)
+	fmt.Fprintf(w, "Enter up to %d rules, one per line (blank line to finish):\n", setup.MaxCustom)
+	for len(a.Custom) < setup.MaxCustom {
+		fmt.Fprint(w, "rule> ")
+		if !sc.Scan() {
+			if err := sc.Err(); err != nil {
+				return a, err
+			}
+			return a, io.ErrUnexpectedEOF
+		}
+		rule := strings.TrimSpace(sc.Text())
+		if rule == "" {
+			break
+		}
+		if err := setup.ValidateCustom(rule); err != nil {
+			fmt.Fprintf(w, "  invalid rule: %v\n", err)
+			continue
+		}
+		a.Custom = append(a.Custom, rule)
+	}
+	return a, a.Validate()
 }
 
 // interview asks the questions on r/w. Enter accepts the shown default.

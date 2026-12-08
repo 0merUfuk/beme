@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -223,7 +224,7 @@ func TestSetupUnknownHarnessAndPrintQuestions(t *testing.T) {
 	}
 	out, _, code := runSetup(t, bin, home, "", "setup", "--print-questions")
 	var qs []map[string]any
-	if code != 0 || json.Unmarshal([]byte(out), &qs) != nil || len(qs) != 8 {
+	if code != 0 || json.Unmarshal([]byte(out), &qs) != nil || len(qs) != 9 {
 		t.Fatalf("print-questions: code=%d out=%s", code, out)
 	}
 }
@@ -310,5 +311,192 @@ func TestApplyRulesKeepsOldEntriesWhenStagingFails(t *testing.T) {
 	}
 	if n != len(setup.Rules(a)) {
 		t.Fatalf("previous entries were lost: %d left", n)
+	}
+}
+
+func TestRulesOnlyApplyAndRefreshPreservesAllRules(t *testing.T) {
+	bin := buildBemeBinary(t, "beme")
+	home, cfg, target := setupHome(t, userClaude)
+	answers := setup.Defaults()
+	answers.RulesOnly = true
+	for i := 0; i < 12; i++ {
+		answers.Custom = append(answers.Custom, fmt.Sprintf("Custom instruction number %02d must be preserved.", i))
+	}
+	answers.Custom[11] = "Unique final instruction " + strings.Repeat("x", 200)
+	file := filepath.Join(home, "answers.json")
+	if err := os.WriteFile(file, setup.Marshal(answers), 0600); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"setup", "--answers", file, "--harness", "claude-code", "--config", cfg, "--apply"}
+	out, stderr, code := runSetup(t, bin, home, "", args...)
+	if code != 0 {
+		t.Fatalf("apply exit %d: %s %s", code, out, stderr)
+	}
+	for _, rule := range answers.Custom {
+		block, err := os.ReadFile(target)
+		if err != nil || !strings.Contains(string(block), rule) {
+			t.Fatalf("missing rule %q in harness", rule)
+		}
+	}
+	entries, err := filepath.Glob(filepath.Join(cfg, "rules", "entries", "RULE-*.md"))
+	if err != nil || len(entries) != 12 {
+		t.Fatalf("got %d entries: %v", len(entries), err)
+	}
+	before, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, stderr, code = runSetup(t, bin, home, "", "setup", "--refresh", "--harness", "claude-code", "--config", cfg, "--apply")
+	if code != 0 {
+		t.Fatalf("refresh exit %d: %s %s", code, out, stderr)
+	}
+	after, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(before, after) {
+		t.Fatal("refresh changed harness instructions")
+	}
+	pv, stderr, code := runSetup(t, bin, home, "", "preview", "--task", "Unique final instruction", "--config", cfg, "--json")
+	if code != 0 || !strings.Contains(pv, "rec_rule-012") || !strings.Contains(pv, answers.Custom[11]) {
+		t.Fatalf("resolver did not return matching rule: exit %d %s %s", code, pv, stderr)
+	}
+}
+
+func TestRulesOnlyInterviewRechecksInvalidInput(t *testing.T) {
+	input := "<!-- forged -->\nFirst instruction.\nSecond instruction.\n\n"
+	var out bytes.Buffer
+	a, err := interviewRulesOnly(strings.NewReader(input), &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(a.Custom) != 2 || !a.RulesOnly || !strings.Contains(out.String(), "invalid rule") {
+		t.Fatalf("answers=%+v output=%s", a, out.String())
+	}
+}
+
+func TestSetupBacksUpRulesBeforeReplacingThem(t *testing.T) {
+	bin := buildBemeBinary(t, "beme")
+	home, cfg, _ := setupHome(t, userClaude)
+	a := setup.Defaults()
+	a.RulesOnly = true
+	a.Custom = []string{"First user rule.", "Second user rule."}
+	path := filepath.Join(home, "answers.json")
+	if err := os.WriteFile(path, setup.Marshal(a), 0600); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"setup", "--answers", path, "--harness", "claude-code", "--config", cfg, "--apply", "--no-build"}
+	out, stderr, code := runSetup(t, bin, home, "", args...)
+	if code != 0 {
+		t.Fatalf("first apply exit %d: %s %s", code, out, stderr)
+	}
+	a.Custom = []string{"Replacement user rule."}
+	if err := os.WriteFile(path, setup.Marshal(a), 0600); err != nil {
+		t.Fatal(err)
+	}
+	out, stderr, code = runSetup(t, bin, home, "", args...)
+	if code != 0 {
+		t.Fatalf("replacement exit %d: %s %s", code, out, stderr)
+	}
+	backups, err := filepath.Glob(filepath.Join(cfg, "backups", "rules-pre-setup-*", "answers.json"))
+	if err != nil || len(backups) != 1 {
+		t.Fatalf("answers backups: %v %v", backups, err)
+	}
+	saved, err := os.ReadFile(backups[0])
+	if err != nil || !strings.Contains(string(saved), "Second user rule.") {
+		t.Fatalf("backup lost rule: %s %v", saved, err)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(backups[0]), "RULE-002.md")); err != nil {
+		t.Fatalf("previous entry missing: %v", err)
+	}
+}
+
+func TestSetupBacksUpEditedOrOrphanedManagedEntries(t *testing.T) {
+	root := t.TempDir()
+	rulesDir := filepath.Join(root, "rules")
+	entries := filepath.Join(rulesDir, "entries")
+	if err := os.MkdirAll(entries, 0700); err != nil {
+		t.Fatal(err)
+	}
+	a := setup.Defaults()
+	answers := setup.Marshal(a)
+	if err := os.WriteFile(filepath.Join(rulesDir, "answers.json"), answers, 0600); err != nil {
+		t.Fatal(err)
+	}
+	entry := filepath.Join(entries, "RULE-001.md")
+	if err := os.WriteFile(entry, []byte("manually edited content"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	backup, err := backupRules(rulesDir, filepath.Join(root, "backups"), answers, setup.Rules(a))
+	if err != nil || backup == "" {
+		t.Fatalf("edited entry not backed up: %q %v", backup, err)
+	}
+	data, err := os.ReadFile(filepath.Join(backup, "RULE-001.md"))
+	if err != nil || string(data) != "manually edited content" {
+		t.Fatalf("backup content = %q, %v", data, err)
+	}
+	if err := os.Remove(filepath.Join(rulesDir, "answers.json")); err != nil {
+		t.Fatal(err)
+	}
+	backup, err = backupRules(rulesDir, filepath.Join(root, "backups"), answers, setup.Rules(a))
+	if err != nil || backup == "" {
+		t.Fatalf("orphaned entry not backed up: %q %v", backup, err)
+	}
+}
+
+func TestSetupRequiresHarnessOnCleanHome(t *testing.T) {
+	bin := buildBemeBinary(t, "beme")
+	home := t.TempDir()
+	cfg := filepath.Join(home, "cfg")
+	out, stderr, code := runSetup(t, bin, home, "", "setup", "--defaults", "--config", cfg)
+	if code != 0 || !strings.Contains(stderr, "no harness detected") || !strings.Contains(out, "dry run") {
+		t.Fatalf("dry run exit %d: %s %s", code, out, stderr)
+	}
+	out, stderr, code = runSetup(t, bin, home, "", "setup", "--defaults", "--config", cfg, "--apply", "--no-build")
+	if code != 2 || !strings.Contains(stderr, "no harness selected") {
+		t.Fatalf("apply exit %d: %s %s", code, out, stderr)
+	}
+	if _, err := os.Stat(cfg); !os.IsNotExist(err) {
+		t.Fatalf("failed apply wrote config: %v", err)
+	}
+	out, stderr, code = runSetup(t, bin, home, "", "setup", "--defaults", "--harness", "codex,claude-code", "--config", cfg, "--apply", "--no-build")
+	if code != 0 {
+		t.Fatalf("explicit apply exit %d: %s %s", code, out, stderr)
+	}
+	for _, target := range []string{filepath.Join(home, ".codex", "AGENTS.md"), filepath.Join(home, ".claude", "CLAUDE.md")} {
+		data, err := os.ReadFile(target)
+		if err != nil || !strings.Contains(string(data), setup.BlockBegin) {
+			t.Fatalf("missing selected harness %s: %v", target, err)
+		}
+	}
+}
+
+func TestSetupRefreshDoesNotAddDetectedHarness(t *testing.T) {
+	bin := buildBemeBinary(t, "beme")
+	home, cfg, _ := setupHome(t, "")
+	codexDir := filepath.Join(home, ".codex")
+	if err := os.MkdirAll(codexDir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"--config", cfg, "--no-build", "--apply"}
+	if out, stderr, code := runSetup(t, bin, home, "", append([]string{"setup", "--defaults", "--harness", "codex"}, args...)...); code != 0 {
+		t.Fatalf("initial setup exit %d: %s %s", code, out, stderr)
+	}
+	claudeTarget := filepath.Join(home, ".claude", "CLAUDE.md")
+	if out, stderr, code := runSetup(t, bin, home, "", append([]string{"setup", "--refresh"}, args...)...); code != 0 {
+		t.Fatalf("refresh exit %d: %s %s", code, out, stderr)
+	}
+	if _, err := os.Stat(claudeTarget); !os.IsNotExist(err) {
+		t.Fatalf("refresh unexpectedly added Claude instructions: %v", err)
+	}
+	codexTarget := filepath.Join(codexDir, "AGENTS.md")
+	if data, err := os.ReadFile(codexTarget); err != nil || !bytes.Contains(data, []byte(setup.BlockBegin)) {
+		t.Fatalf("Codex block missing after refresh: %v", err)
+	}
+	if out, stderr, code := runSetup(t, bin, home, "", append([]string{"setup", "--refresh", "--harness", "claude-code"}, args...)...); code != 0 {
+		t.Fatalf("explicit refresh exit %d: %s %s", code, out, stderr)
+	}
+	if _, err := os.Stat(claudeTarget); err != nil {
+		t.Fatalf("explicit selection did not add Claude instructions: %v", err)
 	}
 }

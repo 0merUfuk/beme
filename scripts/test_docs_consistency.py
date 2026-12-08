@@ -370,6 +370,35 @@ if "historical" not in evaluation_approvals.lower() or "current" not in evaluati
     d25.append("evaluation approval procedure must distinguish historical and current gates")
 check("D25 evaluation lifecycle references the completed original freeze", not d25, "; ".join(d25))
 
+# --- D26: the candidate version, runbook and first-run harness guidance agree.
+version_match = re.search(r'^const version = "([^"]+)"', (ROOT / "cmd/beme/main.go").read_text(), re.M)
+version = version_match.group(1) if version_match else ""
+readme = (ROOT / "README.md").read_text()
+release_guide = (ROOT / "docs/RELEASE_VERIFICATION.md").read_text()
+setup_guide = (ROOT / "docs/SETUP.md").read_text()
+d26 = []
+if not version or f"Alpha source version: `v{version}`" not in readme:
+    d26.append("README candidate version differs from CLI")
+if not version or f"current source targets `v{version}`" not in release_guide:
+    d26.append("release guide candidate version differs from CLI")
+status_match = re.search(r"^## 1\. Status\s*\n(.*?)(?=^## |\Z)", handoff, re.M | re.S)
+status_text = status_match.group(1) if status_match else ""
+if not version or f"source version is `v{version}`" not in status_text:
+    d26.append("handoff status candidate version differs from CLI")
+if "the historical explicit merge hold must be lifted" in " ".join(status_text.lower().split()):
+    d26.append("handoff presents an outdated merge hold as current")
+if "**Still not_run / not claimed:** parent independent acceptance" in status_text:
+    d26.append("historical first-pass acceptance is presented as current")
+if not version or f"-f tag=v{version}" not in release_guide:
+    d26.append("release retry example differs from CLI")
+if "published `v0.1.0-alpha.1` does not include `beme setup`" not in readme:
+    d26.append("README omits the published alpha.1 setup limitation")
+if "parser leaves an extra `-`" not in " ".join(readme.split()) or "can return only" not in readme:
+    d26.append("README omits the published alpha.1 parser limitation")
+if "--harness codex,claude-code" not in setup_guide:
+    d26.append("setup guide omits combined harness syntax")
+check("D26 candidate version and setup examples agree", not d26, "; ".join(d26))
+
 passed = sum(1 for _, ok, _ in results if ok)
 failed = [n for n, ok, _ in results if not ok]
 print(f"\n{passed}/{len(results)} documentation-consistency checks passed")

@@ -14,12 +14,15 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+
+	"github.com/0merUfuk/beme/internal/contracts"
+	"github.com/0merUfuk/beme/internal/ingestion"
 )
 
 const (
 	SchemaVersion = 1
-	MaxCustom     = 3
-	MaxCustomLen  = 200
+	MaxCustom     = 32
+	MaxCustomLen  = 240
 	MinDocLines   = 20
 	MaxDocLines   = 300
 	// BlockBegin/BlockEnd delimit the rules block in harness instruction
@@ -44,6 +47,7 @@ var KnownHarnesses = []string{"claude-code", "codex", "cursor", "hermes"}
 // Answers is the complete, validated interview result.
 type Answers struct {
 	SchemaVersion     int      `json:"schema_version"`
+	RulesOnly         bool     `json:"rules_only,omitempty"`
 	Evidence          bool     `json:"evidence_before_done"`
 	OneRecommendation bool     `json:"one_recommendation"`
 	Style             string   `json:"style"`      // short | balanced
@@ -104,6 +108,9 @@ func (a *Answers) Validate() error {
 	if err := ValidateDocLines(a.DocMaxLines); err != nil {
 		return err
 	}
+	if a.RulesOnly && len(a.Custom) == 0 {
+		return fmt.Errorf("answers: rules_only requires at least one custom rule")
+	}
 	if len(a.Custom) > MaxCustom {
 		return fmt.Errorf("answers: at most %d custom rules", MaxCustom)
 	}
@@ -159,6 +166,14 @@ func validCustom(s string) error {
 		strings.Contains(low, "beme-rules") || strings.Contains(low, "beme-brain") {
 		return fmt.Errorf("must not contain comment or managed-region markers")
 	}
+	// A saved rule must survive the same Markdown normalization used by the
+	// resolver. Reject headings, fences and navigation-only text instead of
+	// silently indexing an empty or altered instruction.
+	front, body := ingestion.ParseMarkdown([]byte(Entry(Rule{ID: "RULE-001", Title: title(t), Text: t})))
+	record, ok := ingestion.NormalizeEntry(contracts.SourceDescriptor{}, ingestion.MarkdownEntry{Frontmatter: front, Body: body})
+	if !ok || record.Statement != t || record.CompactText != t {
+		return fmt.Errorf("must be plain instruction text that the resolver can preserve exactly")
+	}
 	return nil
 }
 
@@ -172,6 +187,16 @@ type Rule struct {
 // Rules renders the ordered rule list from the answers.
 func Rules(a Answers) []Rule {
 	var texts []string
+	if a.RulesOnly {
+		for _, c := range a.Custom {
+			texts = append(texts, strings.TrimSpace(c))
+		}
+		out := make([]Rule, len(texts))
+		for i, t := range texts {
+			out[i] = Rule{ID: fmt.Sprintf("RULE-%03d", i+1), Title: title(t), Text: t}
+		}
+		return out
+	}
 	if a.Evidence {
 		texts = append(texts, "Never say done, fixed or passing without this turn's command output as proof.")
 	}
@@ -191,7 +216,7 @@ func Rules(a Answers) []Rule {
 		if len(g) == 0 {
 			texts = append(texts, "Act without asking. Edits, ordinary deletes, tests, commits, pushes and pull requests on my own repositories need no permission question.")
 		} else {
-			texts = append(texts, "Act without asking. Edits, ordinary deletes, tests, commits, pushes and pull requests on my own repositories need no permission question. Ask first only before: "+strings.Join(g, "; ")+".")
+			texts = append(texts, "Act without asking. Edits, ordinary deletes, tests, commits, pushes and pull requests on my own repositories need no permission question. Ask before: "+strings.Join(g, "; ")+".")
 		}
 	} else {
 		texts = append(texts, "Ask before commits, pushes, pull requests and deletions. Routine edits and tests need no question.")
@@ -227,8 +252,8 @@ func title(t string) string {
 	if i := strings.IndexAny(t, ".:"); i > 0 && i < 60 {
 		t = t[:i]
 	}
-	if len(t) > 60 {
-		t = t[:60]
+	if runes := []rune(t); len(runes) > 60 {
+		t = string(runes[:60])
 	}
 	return strings.TrimSpace(t)
 }
@@ -277,6 +302,7 @@ type Question struct {
 func Questions() []Question {
 	d := Defaults()
 	return []Question{
+		{"rules_only", "Use only the rules you provide, without preset working rules?", "bool", nil, false},
 		{"evidence_before_done", "Must agents show command output before saying a task is done?", "bool", nil, d.Evidence},
 		{"one_recommendation", "For decisions you delegate, should agents give one recommendation instead of a menu?", "bool", nil, d.OneRecommendation},
 		{"style", "Answer style: short and direct, or balanced?", "choice", []string{"short", "balanced"}, d.Style},

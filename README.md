@@ -46,7 +46,7 @@ See [`docs/BRAIN.md`](docs/BRAIN.md), ADR-033–035, and
 [`docs/HANDOFF.md`](docs/HANDOFF.md) §1 for candidate verification and limits.
 Independent review and parent production-path replays closed the tracked audit
 defects, including two corrective cycles (ADR-036–040). The accepted integration
-is committed and proposed in [PR #3](https://github.com/0merUfuk/beme/pull/3).
+was committed and merged in [PR #3](https://github.com/0merUfuk/beme/pull/3).
 A separately authorized local rollout verified installed CLI and fresh MCP
 connections; that does not establish native model consumption or user benefit.
 Generated answers remain `grading_pending` until independent grade import;
@@ -55,7 +55,7 @@ synthetic grades never establish live benefit. See
 
 ## Status
 
-**Alpha source version: `v0.1.0-alpha.2`.** Contracts, context runtime, narrow
+**Alpha source version: `v0.1.0-alpha.3`.** Contracts, context runtime, narrow
 MCP surface, CLI, learning review and non-canonical work memory are implemented.
 The [GitHub releases](https://github.com/0merUfuk/beme/releases) list is the
 authority for published versions and downloadable assets; a source version
@@ -102,21 +102,18 @@ guide and the owner-gated private-evaluation workflow.
 
 Install options, in order of preference. No Homebrew tap is provided yet.
 
-1. **Recommended: release archive.** Download the archive for your platform and
-   `SHA256SUMS` from the [GitHub releases](https://github.com/0merUfuk/beme/releases),
-   verify both, extract, and put `beme` on your `PATH`
-   (details: [Verifying a downloaded release](docs/RELEASE_VERIFICATION.md#verifying-a-downloaded-release)):
+1. **Recommended: release archive.** Download the archive and checksum file
+   from a **published** [GitHub release](https://github.com/0merUfuk/beme/releases).
+   Verify the downloaded files using the instructions for that release, then
+   extract the archive and put `beme` on your `PATH`. Archive names, checksum
+   filenames and attestation availability differ between releases; see
+   [Verifying a downloaded release](docs/RELEASE_VERIFICATION.md#verifying-a-downloaded-release).
+
+2. **`go install` a published tag** (Go 1.25+): choose a published tag from
+   the release page and replace `<published-tag>` below:
 
    ```sh
-   shasum -a 256 -c SHA256SUMS --ignore-missing   # Linux: sha256sum -c SHA256SUMS --ignore-missing
-   gh attestation verify beme_0.1.0-alpha.2_<os>_<arch>.tar.gz --repo 0merUfuk/beme
-   tar -xzf beme_0.1.0-alpha.2_<os>_<arch>.tar.gz   # Windows: extract the .zip
-   ```
-
-2. **`go install` a tagged version** (Go 1.25+):
-
-   ```sh
-   go install github.com/0merUfuk/beme/cmd/beme@v0.1.0-alpha.2
+   go install github.com/0merUfuk/beme/cmd/beme@<published-tag>
    ```
 
 3. **Build from source for development** (Go 1.25+, from a checkout):
@@ -126,11 +123,20 @@ Install options, in order of preference. No Homebrew tap is provided yet.
    export PATH="$(go env GOPATH)/bin:$PATH"   # or set GOBIN to a directory on PATH
    ```
 
-Then set up your rules with the guided wizard ([`docs/SETUP.md`](docs/SETUP.md)):
+For a version that includes the guided wizard, set up your rules using
+[`docs/SETUP.md`](docs/SETUP.md):
 
 ```sh
 beme setup            # dry run first; add --apply to write
 ```
+
+The published `v0.1.0-alpha.1` does not include `beme setup`. Its Markdown
+parser leaves an extra `-` in standard frontmatter entries and can return only
+`-` instead of the rule text; do not assume resolved text matches the source. The
+[tagged operations guide](https://github.com/0merUfuk/beme/blob/v0.1.0-alpha.1/docs/OPERATIONS.md)
+describes that version's commands but omits source-registration steps. To use
+the wizard and corrected parser before a newer release is published, build the
+current source.
 
 Then run the health check:
 
