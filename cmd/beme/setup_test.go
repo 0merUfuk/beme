@@ -322,6 +322,7 @@ func TestRulesOnlyApplyAndRefreshPreservesAllRules(t *testing.T) {
 	for i := 0; i < 12; i++ {
 		answers.Custom = append(answers.Custom, fmt.Sprintf("Custom instruction number %02d must be preserved.", i))
 	}
+	answers.Custom[11] = "Unique final instruction " + strings.Repeat("x", 200)
 	file := filepath.Join(home, "answers.json")
 	if err := os.WriteFile(file, setup.Marshal(answers), 0600); err != nil {
 		t.Fatal(err)
@@ -356,8 +357,8 @@ func TestRulesOnlyApplyAndRefreshPreservesAllRules(t *testing.T) {
 	if !bytes.Equal(before, after) {
 		t.Fatal("refresh changed harness instructions")
 	}
-	pv, stderr, code := runSetup(t, bin, home, "", "preview", "--task", "Custom instruction number 11 must be preserved", "--config", cfg, "--json")
-	if code != 0 || !strings.Contains(pv, "rec_rule-012") {
+	pv, stderr, code := runSetup(t, bin, home, "", "preview", "--task", "Unique final instruction", "--config", cfg, "--json")
+	if code != 0 || !strings.Contains(pv, "rec_rule-012") || !strings.Contains(pv, answers.Custom[11]) {
 		t.Fatalf("resolver did not return matching rule: exit %d %s %s", code, pv, stderr)
 	}
 }

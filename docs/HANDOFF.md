@@ -11,6 +11,9 @@
   harnesses remain unverified.
 - A fresh-reader check found that setup could silently select no harness; apply
   now refuses before writing, and the guide documents explicit selection.
+- Fresh-reader testing found resolver snippets could truncate long rules. Setup
+  now bounds rules at 240 characters and rejects text ingestion would alter;
+  a synthetic test checks every rendered rule survives compacting exactly.
 - A later independent reader found stale candidate-version examples; the
   guides now distinguish source versions from published artifacts, guarded by
   D26. A subsequent reader found that alpha.1 lacks the setup wizard; the

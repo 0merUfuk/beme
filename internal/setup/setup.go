@@ -14,12 +14,15 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+
+	"github.com/0merUfuk/beme/internal/contracts"
+	"github.com/0merUfuk/beme/internal/ingestion"
 )
 
 const (
 	SchemaVersion = 1
 	MaxCustom     = 32
-	MaxCustomLen  = 500
+	MaxCustomLen  = 240
 	MinDocLines   = 20
 	MaxDocLines   = 300
 	// BlockBegin/BlockEnd delimit the rules block in harness instruction
@@ -163,6 +166,14 @@ func validCustom(s string) error {
 		strings.Contains(low, "beme-rules") || strings.Contains(low, "beme-brain") {
 		return fmt.Errorf("must not contain comment or managed-region markers")
 	}
+	// A saved rule must survive the same Markdown normalization used by the
+	// resolver. Reject headings, fences and navigation-only text instead of
+	// silently indexing an empty or altered instruction.
+	front, body := ingestion.ParseMarkdown([]byte(Entry(Rule{ID: "RULE-001", Title: title(t), Text: t})))
+	record, ok := ingestion.NormalizeEntry(contracts.SourceDescriptor{}, ingestion.MarkdownEntry{Frontmatter: front, Body: body})
+	if !ok || record.Statement != t || record.CompactText != t {
+		return fmt.Errorf("must be plain instruction text that the resolver can preserve exactly")
+	}
 	return nil
 }
 
@@ -205,7 +216,7 @@ func Rules(a Answers) []Rule {
 		if len(g) == 0 {
 			texts = append(texts, "Act without asking. Edits, ordinary deletes, tests, commits, pushes and pull requests on my own repositories need no permission question.")
 		} else {
-			texts = append(texts, "Act without asking. Edits, ordinary deletes, tests, commits, pushes and pull requests on my own repositories need no permission question. Ask first only before: "+strings.Join(g, "; ")+".")
+			texts = append(texts, "Act without asking. Edits, ordinary deletes, tests, commits, pushes and pull requests on my own repositories need no permission question. Ask before: "+strings.Join(g, "; ")+".")
 		}
 	} else {
 		texts = append(texts, "Ask before commits, pushes, pull requests and deletions. Routine edits and tests need no question.")

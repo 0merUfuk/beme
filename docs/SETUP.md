@@ -40,8 +40,10 @@ Any agent can do the interview for you:
 
 Use `"rules_only": true` in the answers JSON to render only `custom_rules`;
 otherwise the chosen preset answers are included. Up to 32 custom rules are
-supported, each up to 500 characters on one line. Unknown keys, empty rules,
-control characters and managed-region markers are rejected before writing.
+supported, each up to 240 characters on one line. Unknown keys, empty rules,
+control characters, managed-region markers and Markdown-only headings or links
+are rejected before writing. This limit keeps the selected rule text intact in
+a compact resolver item.
 `--rules-only` is an interactive interview; an agent can instead write an
 answers file, preview it, and apply that same file after user review.
 

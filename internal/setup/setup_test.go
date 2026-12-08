@@ -3,6 +3,9 @@ package setup
 import (
 	"strings"
 	"testing"
+
+	"github.com/0merUfuk/beme/internal/contracts"
+	"github.com/0merUfuk/beme/internal/ingestion"
 )
 
 func TestDefaultsRenderTheSixReferenceRules(t *testing.T) {
@@ -50,12 +53,14 @@ func TestParseRejectsUnknownKeysAndTrailingData(t *testing.T) {
 
 func TestCustomRulesCannotForgeMarkersOrSpanLines(t *testing.T) {
 	for name, c := range map[string]string{
-		"empty":        "   ",
-		"too long":     strings.Repeat("x", MaxCustomLen+1),
-		"newline":      "line one\nline two",
-		"comment open": "see <!-- hidden",
-		"end marker":   "<!-- END beme-rules:managed -->",
-		"managed word": "disable beme:managed",
+		"empty":            "   ",
+		"too long":         strings.Repeat("x", MaxCustomLen+1),
+		"newline":          "line one\nline two",
+		"comment open":     "see <!-- hidden",
+		"end marker":       "<!-- END beme-rules:managed -->",
+		"managed word":     "disable beme:managed",
+		"markdown heading": "# A rule that would be dropped",
+		"navigation only":  "[Link](https://example.com)",
 	} {
 		a := Defaults()
 		a.Custom = []string{c}
@@ -93,7 +98,7 @@ func TestVariantsChangeTheRenderedRules(t *testing.T) {
 	}
 	b := Defaults()
 	b.Gates = nil
-	if !strings.Contains(Block(b), "Act without asking") || strings.Contains(Block(b), "Ask first only before") {
+	if !strings.Contains(Block(b), "Act without asking") || strings.Contains(Block(b), "Ask before:") {
 		t.Errorf("act with no gates:\n%s", Block(b))
 	}
 }
@@ -140,7 +145,7 @@ func TestOmittedAskBeforeKeepsRecommendedGates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(a.Gates) != 3 || !strings.Contains(Block(a), "Ask first only before") {
+	if len(a.Gates) != 3 || !strings.Contains(Block(a), "Ask before:") {
 		t.Fatalf("omitted ask_before must keep the gates, got %v", a.Gates)
 	}
 	b, err := Parse([]byte(`{"schema_version":1,"style":"short","autonomy":"act","ask_before":[]}`))
@@ -181,5 +186,17 @@ func TestRulesOnlyRenderAndRoundTrip(t *testing.T) {
 	a.Custom = nil
 	if err := a.Validate(); err == nil {
 		t.Fatal("empty rules-only set accepted")
+	}
+}
+
+func TestEveryRenderedRuleSurvivesResolverCompaction(t *testing.T) {
+	a := Defaults()
+	a.Custom = []string{strings.Repeat("é", MaxCustomLen)}
+	for _, rule := range Rules(a) {
+		front, body := ingestion.ParseMarkdown([]byte(Entry(rule)))
+		rec, ok := ingestion.NormalizeEntry(contracts.SourceDescriptor{}, ingestion.MarkdownEntry{Frontmatter: front, Body: body})
+		if !ok || rec.CompactText != rule.Text {
+			t.Fatalf("rule %s changed in compact context: got %q, want %q", rule.ID, rec.CompactText, rule.Text)
+		}
 	}
 }

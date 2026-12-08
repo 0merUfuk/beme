@@ -11,7 +11,7 @@ All notable changes. Format: Keep a Changelog; versioning: semantic.
   bounded interview and the same reviewed answers-file apply and refresh flow.
 - Refuse to apply rules when no harness is selected or detected, rather than
   silently leaving a new user with no installed instructions.
-- Support up to 32 custom rules of 500 characters each; back up previous
+- Support up to 32 custom rules of 240 characters each; back up previous
   answers and entries before replacing a ruleset.
 - Includes the previously unreleased alpha.2 runtime changes and the guided
   setup, working-rule checker and benchmark budget merged after the alpha.2 tag.
