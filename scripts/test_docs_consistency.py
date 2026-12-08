@@ -381,6 +381,14 @@ if not version or f"Alpha source version: `v{version}`" not in readme:
     d26.append("README candidate version differs from CLI")
 if not version or f"current source targets `v{version}`" not in release_guide:
     d26.append("release guide candidate version differs from CLI")
+status_match = re.search(r"^## 1\. Status\s*\n(.*?)(?=^## |\Z)", handoff, re.M | re.S)
+status_text = status_match.group(1) if status_match else ""
+if not version or f"source version is `v{version}`" not in status_text:
+    d26.append("handoff status candidate version differs from CLI")
+if "the historical explicit merge hold must be lifted" in " ".join(status_text.lower().split()):
+    d26.append("handoff presents an outdated merge hold as current")
+if "**Still not_run / not claimed:** parent independent acceptance" in status_text:
+    d26.append("historical first-pass acceptance is presented as current")
 if not version or f"-f tag=v{version}" not in release_guide:
     d26.append("release retry example differs from CLI")
 if "published `v0.1.0-alpha.1` does not include `beme setup`" not in readme:

@@ -46,7 +46,7 @@ See [`docs/BRAIN.md`](docs/BRAIN.md), ADR-033–035, and
 [`docs/HANDOFF.md`](docs/HANDOFF.md) §1 for candidate verification and limits.
 Independent review and parent production-path replays closed the tracked audit
 defects, including two corrective cycles (ADR-036–040). The accepted integration
-is committed and proposed in [PR #3](https://github.com/0merUfuk/beme/pull/3).
+was committed and merged in [PR #3](https://github.com/0merUfuk/beme/pull/3).
 A separately authorized local rollout verified installed CLI and fresh MCP
 connections; that does not establish native model consumption or user benefit.
 Generated answers remain `grading_pending` until independent grade import;
