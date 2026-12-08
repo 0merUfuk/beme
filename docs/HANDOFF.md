@@ -155,6 +155,11 @@ live-model benefit remains `not_run`. Fresh-reader acceptance, verified
 publication and actual agent behavior remain separate gates. The records below
 are historical evidence.
 
+A fresh public-only reader at `0825a08` identified a stale historical
+acceptance label and inaccurate Python bootstrap wording; both are corrected
+in the current source. Its full replay was blocked by sandbox DNS and remains
+incomplete. Rerun acceptance with public dependencies available.
+
 ### Historical acceptance evidence
 
 **Historical source delivery (2026-10-11):** the accepted integration is recorded in

@@ -31,10 +31,13 @@ PATH="$PWD/.venv/bin:$PATH" python3 scripts/test_ci_regression.py
 python3 scripts/scan_private_data.py
 ```
 
-**If your system `python3` is older than 3.11:** the venv step fails. Use
-any Python 3.11+ interpreter explicitly instead, e.g.
+**If your system `python3` is older than 3.11:** venv creation may succeed,
+but it does not satisfy the supported Python version. Use a Python 3.11+
+interpreter explicitly instead, e.g.
 `python3.13 -m venv .venv` (Homebrew: `brew install python@3.13`). Do not
-`pip install --user` into a system Python.
+`pip install --user` into a system Python. A cold bootstrap needs access to
+the public Python package index and Go module proxy, or an equivalent local
+cache. Install the Python dependencies before running private validation too.
 
 **Private evaluation (owner-gated, never in public CI):**
 
