@@ -163,7 +163,7 @@ writing a file yourself, one per workspace, under `<config>/policies/`
 # <config>/policies/my-project.yaml
 schema_version: "1"
 workspace_id: my-project
-canonical_roots: ["/absolute/path/to/checkout"]   # real paths; symlinks never match
+canonical_roots: ["/absolute/path/to/checkout"]   # resolved roots; symlinks are followed
 expected_remote_identity: null                     # or the repository URL
 fingerprint: ""                                    # optional identity marker
 worktree_ids: []
