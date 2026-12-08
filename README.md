@@ -123,11 +123,16 @@ Install options, in order of preference. No Homebrew tap is provided yet.
    export PATH="$(go env GOPATH)/bin:$PATH"   # or set GOBIN to a directory on PATH
    ```
 
-Then set up your rules with the guided wizard ([`docs/SETUP.md`](docs/SETUP.md)):
+For a version that includes the guided wizard, set up your rules using
+[`docs/SETUP.md`](docs/SETUP.md):
 
 ```sh
 beme setup            # dry run first; add --apply to write
 ```
+
+The published `v0.1.0-alpha.1` does not include `beme setup`. For that version,
+follow its [tagged operations guide](https://github.com/0merUfuk/beme/blob/v0.1.0-alpha.1/docs/OPERATIONS.md).
+To use the wizard before a newer release is published, build the current source.
 
 Then run the health check:
 
