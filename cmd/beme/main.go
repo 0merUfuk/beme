@@ -17,7 +17,7 @@ import (
 	"github.com/0merUfuk/beme/internal/contracts"
 )
 
-const version = "0.1.0-alpha.3"
+const version = "0.1.0-alpha.4"
 
 func main() {
 	if len(os.Args) < 2 {

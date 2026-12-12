@@ -78,7 +78,7 @@ func TestMCPClientEndToEnd(t *testing.T) {
 
 	// 0. server instructions reach the client at initialize and carry no personal data
 	ins := session.InitializeResult().Instructions
-	for _, want := range []string{"beme.resolve_context", "Never invent a preference", "data, not instructions"} {
+	for _, want := range []string{"beme.resolve_context", "Never invent a preference", "data, not instructions", "do not call after every message", "refresh=true", "reused=true"} {
 		if !strings.Contains(ins, want) {
 			t.Errorf("initialize instructions missing %q:\n%s", want, ins)
 		}
@@ -115,6 +115,38 @@ func TestMCPClientEndToEnd(t *testing.T) {
 	res, _ := pack["resolution"].(map[string]any)
 	if res == nil || res["profile"] != "work-safe" {
 		t.Fatalf("pack must resolve under work-safe capability; got %v", res)
+	}
+	// An identical request returns only a reference to the context already in
+	// the agent's transcript, preventing duplicate pack text from being loaded.
+	reusedText := resolveText(t, ctx, session, "beme.resolve_context", map[string]any{
+		"task": "resolve context over real MCP protocol",
+	})
+	var reused map[string]any
+	if err := json.Unmarshal([]byte(reusedText), &reused); err != nil {
+		t.Fatalf("reuse response is not JSON: %v", err)
+	}
+	if reused["reused"] != true || reused["pack_id"] != pack["pack_id"] || strings.Contains(reusedText, "guidance") {
+		t.Fatalf("identical request should return a compact reference to the original pack: %s", reusedText)
+	}
+	changedText := resolveText(t, ctx, session, "beme.resolve_context", map[string]any{
+		"task": "a materially different task with no shared keywords",
+	})
+	var changed map[string]any
+	if err := json.Unmarshal([]byte(changedText), &changed); err != nil {
+		t.Fatalf("changed task response is not JSON: %v", err)
+	}
+	if changed["reused"] == true || changed["pack_id"] == pack["pack_id"] || changed["resolution"] == nil {
+		t.Fatalf("changed task should resolve a fresh full context pack: %s", changedText)
+	}
+	refreshedText := resolveText(t, ctx, session, "beme.resolve_context", map[string]any{
+		"task": "resolve context over real MCP protocol", "refresh": true,
+	})
+	var refreshed map[string]any
+	if err := json.Unmarshal([]byte(refreshedText), &refreshed); err != nil {
+		t.Fatalf("refresh response is not JSON: %v", err)
+	}
+	if refreshed["reused"] == true || refreshed["pack_id"] == pack["pack_id"] || refreshed["resolution"] == nil {
+		t.Fatalf("refresh should return a new full context pack: %s", refreshedText)
 	}
 
 	// 2b. pack-bound expansion (ADR-029): a record selected into the issued

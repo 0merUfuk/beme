@@ -42,6 +42,14 @@ Tool surface (ADR-009, contract-tested):
 | `beme.report_feedback` | quarantined observation/correction candidate |
 | `beme.status` | safe health/capability metadata (private sources hidden in work-safe) |
 
+Repeated `beme.resolve_context` calls return a compact `{reused: true,
+pack_id}` reference only after the server resolves current context and confirms
+the pack is unchanged. Keep the original pack available for the current task;
+the server does not send its body again. Changed context returns a full pack.
+Set `refresh: true` to request a full pack for the same task. This avoids
+duplicate prompt delivery; the server still performs resolution and this does
+not prove that an agent used the context.
+
 ## Harness adapters
 
 | Harness | Tier | Mechanism | Assurance (v1) |

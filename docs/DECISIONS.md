@@ -1702,3 +1702,31 @@ or require selection on every refresh (unnecessary repetition). **Consequences:*
 a refresh with no existing managed target needs an explicit selection. **Rollback:**
 restore redetection only with an explicit, reviewed product decision; reopen if
 installation state needs a durable cross-harness registry.
+
+## ADR-050 — Suppress repeated MCP context delivery within a serving session
+
+**Status:** accepted for alpha. **Context:** identical `resolve_context` calls
+created a new ContextPack and returned its entire text, duplicating context in
+the agent's active prompt. **Decision:** every request first recomputes current
+workspace selection, revocations, health, effective policy and the resolved
+pack. The MCP serving session may suppress the repeated body only when the new
+pack is semantically identical to a prior pack for the same capability,
+projection revision, policy and request. The repeat response contains only
+`reused: true` and the existing pack ID. Pack expansion authorization is
+re-registered from the fresh resolution, including after registry eviction.
+`refresh: true`, changed context, an expired/evicted cache entry, or a new MCP
+process returns a fresh full pack. Agent instructions say to reuse the pack for
+the current task and avoid per-message calls.
+
+**Alternatives:** guidance-only leaves accidental repeated calls expensive;
+process-global caching crosses serving-session and capability boundaries;
+returning the full pack again saves resolver work but not agent context. The
+cache is bounded to 64 request keys per session and uses the existing pack TTL.
+**Consequences:** this prevents duplicate context-pack delivery but does not
+skip resolver computation; that trades some server work for current-state
+validation. The MCP repeated-call response is a compact reference, so the
+client must retain the original pack. Explicit refresh is available. This does
+not prove that a model used context or obeyed it. **Rollback:** disable cached
+resolution and restore full-pack responses; no persistent data migration.
+**Reopen:** evidence that clients discard prior tool results or a safe scoped
+cache boundary changes.

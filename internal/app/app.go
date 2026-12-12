@@ -3,6 +3,7 @@
 package app
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -419,26 +420,57 @@ type Session struct {
 
 // Resolve runs the two-stage pipeline for one request.
 func (s *Session) Resolve(req contracts.ResolutionRequest) (resolver.Pack, []resolver.TraceStep, error) {
+	pack, trace, _, err := s.resolve(req, false, false)
+	return pack, trace, err
+}
+
+// ResolveCached suppresses identical context delivery within this serving
+// session after rechecking current workspace, revocation, health, and policy.
+func (s *Session) ResolveCached(req contracts.ResolutionRequest, refresh bool) (resolver.Pack, []resolver.TraceStep, bool, error) {
+	return s.resolve(req, true, refresh)
+}
+
+func (s *Session) resolve(req contracts.ResolutionRequest, allowReuse bool, refresh bool) (resolver.Pack, []resolver.TraceStep, bool, error) {
 	// Task-origin rule (ADR-016): without a trusted integrity binding, task
 	// text is a retrieval hint only — enforced downstream by precedence
 	// tiers, recorded here.
 	tc, err := s.taskContext(req)
 	if err != nil {
-		return resolver.Pack{}, nil, err
+		return resolver.Pack{}, nil, false, err
 	}
 	// Store tombstones + durable ledger (ADR-027); an unreadable ledger
 	// fails closed for personalization.
 	revoked, _, err := s.Runtime.EffectiveRevoked(s.Capability.Profile, s.Store)
 	if err != nil {
-		return resolver.Pack{}, nil, err
+		return resolver.Pack{}, nil, false, err
 	}
 	health, err := s.Health()
 	if err != nil {
-		return resolver.Pack{}, nil, err
+		return resolver.Pack{}, nil, false, err
 	}
 	policyDigest, err := s.effectivePolicyDigest(revoked)
 	if err != nil {
-		return resolver.Pack{}, nil, err
+		return resolver.Pack{}, nil, false, err
+	}
+	cacheKey := ""
+	var cachedCandidate *cachedResolution
+	if allowReuse && s.issued != nil {
+		requestBytes, _ := json.Marshal(req)
+		material := strings.Join([]string{s.Capability.CapabilityID, s.View.IndexRevision(), policyDigest, string(requestBytes)}, "\x00")
+		cacheKey = fmt.Sprintf("%x", sha256.Sum256([]byte(material)))
+		s.issued.mu.Lock()
+		cached, ok := s.issued.resolved[cacheKey]
+		ttl := s.PackTTL
+		if ttl <= 0 {
+			ttl = DefaultPackTTL
+		}
+		if !refresh && ok && s.clock().Sub(cached.issuedAt) <= ttl {
+			candidate := cached
+			cachedCandidate = &candidate
+		} else if ok {
+			delete(s.issued.resolved, cacheKey)
+		}
+		s.issued.mu.Unlock()
 	}
 	opts := resolver.Options{
 		PolicyDigest: policyDigest,
@@ -451,7 +483,66 @@ func (s *Session) Resolve(req contracts.ResolutionRequest) (resolver.Pack, []res
 	trace = safeTrace(trace)
 	s.recordTrace(&pack, trace, tc)
 	s.registerPack(pack, tc)
-	return pack, trace, nil
+	// Always resolve against current projection/workspace state first. Only
+	// suppress the repeated delivery when the newly resolved pack is semantically
+	// identical to the previously delivered pack. Random IDs/timestamps are
+	// transport details, not context changes.
+	if cachedCandidate != nil && equivalentPackContent(cachedCandidate.pack, pack) {
+		s.registerPack(cachedCandidate.pack, tc)
+		pack = cachedCandidate.pack
+		if cacheKey != "" {
+			s.issued.mu.Lock()
+			s.issued.resolved[cacheKey] = cachedResolution{pack: pack, issuedAt: s.clock()}
+			s.issued.mu.Unlock()
+		}
+		return pack, trace, true, nil
+	}
+	if cacheKey != "" && pack.PackID != "" {
+		s.issued.mu.Lock()
+		if s.issued.resolved == nil {
+			s.issued.resolved = map[string]cachedResolution{}
+		}
+		alreadyOrdered := false
+		for _, key := range s.issued.resolvedOrder {
+			if key == cacheKey {
+				alreadyOrdered = true
+				break
+			}
+		}
+		s.issued.resolved[cacheKey] = cachedResolution{pack: pack, issuedAt: s.clock()}
+		if !alreadyOrdered {
+			s.issued.resolvedOrder = append(s.issued.resolvedOrder, cacheKey)
+		}
+		for len(s.issued.resolvedOrder) > maxCachedResolutions {
+			old := s.issued.resolvedOrder[0]
+			s.issued.resolvedOrder = s.issued.resolvedOrder[1:]
+			delete(s.issued.resolved, old)
+		}
+		s.issued.mu.Unlock()
+	}
+	return pack, trace, false, nil
+}
+
+func equivalentPackContent(previous, current resolver.Pack) bool {
+	previous.PackID, current.PackID = "", ""
+	previous.GeneratedAt, current.GeneratedAt = "", ""
+	previous.TraceRef, current.TraceRef = "", ""
+	clearExpandRefs := func(items []resolver.ContextItem) {
+		for i := range items {
+			items[i].ExpandRef = ""
+		}
+	}
+	clearExpandRefs(previous.Constraints)
+	clearExpandRefs(previous.Guidance)
+	clearExpandRefs(previous.Precedents)
+	clearExpandRefs(previous.LearnedExperimental)
+	clearExpandRefs(current.Constraints)
+	clearExpandRefs(current.Guidance)
+	clearExpandRefs(current.Precedents)
+	clearExpandRefs(current.LearnedExperimental)
+	a, errA := json.Marshal(previous)
+	b, errB := json.Marshal(current)
+	return errA == nil && errB == nil && string(a) == string(b)
 }
 
 // taskContext is shared by serving and evaluation request entrypoints.

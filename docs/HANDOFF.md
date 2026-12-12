@@ -1,5 +1,20 @@
 # Be Me — Handoff (current execution snapshot)
 
+## Context reuse release candidate
+
+- Identical MCP resolution requests now recompute current context and suppress
+  the pack body only when the resulting pack is semantically unchanged. This
+  rechecks workspace scope, source health and changed guidance and restores
+  pack-bound expansion authorization after registry eviction. `refresh: true`
+  returns a full pack. Resolver computation still runs (ADR-050).
+- Agent bootstrap and MCP initialize guidance say to reuse context for the
+  current task and avoid calls after every message. This is guidance, not proof
+  of agent use or obedience.
+- Candidate: `v0.1.0-alpha.4`, PR #9. An independent review of its first
+  revision found cache-safety and integration-doc gaps; fixes and regressions
+  are now in the PR branch. Exact-head CI and a fresh-review rerun are pending.
+  No tag, publication, or Mac installation has occurred.
+
 ## Guided ruleset candidate
 
 - Added rules-only setup for user-authored global instructions, preserving
@@ -28,8 +43,11 @@
   remain unfinished. Exact-head CI and a fresh-reader rerun still apply.
 
 
-**Current position:** the source version is `v0.1.0-alpha.3`; its ruleset
-candidate is under review. The [release list](https://github.com/0merUfuk/beme/releases)
+**Current position:** source candidate `v0.1.0-alpha.4` includes session-level
+MCP duplicate-delivery suppression after fresh resolution. PR #9 has follow-up
+fixes for stale packs and expansion authorization; exact-head CI and fresh
+review remain pending. No tag, publication, or Mac installation has occurred.
+The [release list](https://github.com/0merUfuk/beme/releases)
 and exact-head CI establish publication, not this source version. A prior local
 rollout verified installed CLI and configured MCP connections, not model use.
 See §1 for the status and limits. The revision notes below are historical.
@@ -153,8 +171,9 @@ release decision (see §1).
 
 ## 1. Status
 
-The source version is `v0.1.0-alpha.3`. The guided ruleset changes are a
-candidate, not proof of a published release. Read [PR #7](https://github.com/0merUfuk/beme/pull/7),
+The source version is `v0.1.0-alpha.4`. MCP context reuse suppresses duplicate
+identical requests within one serving session; the release list and exact-head
+CI establish publication, not this source version. Read [PR #7](https://github.com/0merUfuk/beme/pull/7),
 exact-head CI and the [release list](https://github.com/0merUfuk/beme/releases)
 for live state. Earlier independent review covered a previous source revision;
 live-model benefit remains `not_run`. Fresh-reader acceptance, verified

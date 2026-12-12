@@ -2,7 +2,7 @@
 
 This document defines the release contract, not the live publication state.
 Use the exact GitHub tag, release, asset checksums and CI run to establish what
-has shipped. The current source targets `v0.1.0-alpha.3`; earlier published
+has shipped. The current source targets `v0.1.0-alpha.4`; earlier published
 tags remain immutable. ADR-041 records standing approval for verified alpha
 delivery, without overriding any separate merge hold or non-alpha gate.
 
@@ -123,7 +123,7 @@ whole new workflow run, not "re-run failed jobs". A failed draft can be retried
 using the **whole workflow**:
 
 ```sh
-gh workflow run release.yml --ref main -f tag=v0.1.0-alpha.3
+gh workflow run release.yml --ref main -f tag=v0.1.0-alpha.4
 ```
 
 Do not rerun only the publisher: a new attempt must not reuse earlier-attempt
@@ -186,7 +186,7 @@ a source version or tag by itself does not establish published artifacts.
 Review this template against the selected CHANGELOG section before creating the
 draft. This template is not a claim that the release has been published.
 
-> ### Be Me v0.1.0-alpha.3
+> ### Be Me v0.1.0-alpha.4
 >
 > Alpha. Local-only, offline, no telemetry. Not a stable contract.
 >
