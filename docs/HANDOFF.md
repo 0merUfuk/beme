@@ -21,6 +21,9 @@
 - A fresh reader found refresh could broaden harness delivery. Refresh now
   selects only existing managed blocks unless `--harness` is explicit (ADR-049);
   a two-harness regression covers preservation and explicit expansion.
+- A merged-source fresh reader found misleading workspace-symlink guidance.
+  It now states that resolvable hints and roots are compared by real path;
+  `TestSymlinkedHintResolvesRealPath` exercises this existing behavior.
 - Scope-aware rulesets, semantic conflict checks and behavioral measurement
   remain unfinished. Exact-head CI and a fresh-reader rerun still apply.
 

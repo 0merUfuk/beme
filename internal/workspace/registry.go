@@ -31,7 +31,8 @@ type MatchResult struct {
 //   - canonical root exact/real-path match wins;
 //   - multiple matches = ambiguous -> fail closed;
 //   - zero matches = no workspace personalization;
-//   - a symlinked or non-real path never matches (FR-022).
+//   - hints and roots are resolved through symlinks before containment;
+//   - an unresolvable hint never matches (FR-022).
 func (r *Registry) Resolve(hint string) MatchResult {
 	if hint == "" {
 		return MatchResult{Reason: "no hint"}
