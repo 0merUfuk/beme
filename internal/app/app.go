@@ -3,6 +3,7 @@
 package app
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -419,26 +420,57 @@ type Session struct {
 
 // Resolve runs the two-stage pipeline for one request.
 func (s *Session) Resolve(req contracts.ResolutionRequest) (resolver.Pack, []resolver.TraceStep, error) {
+	pack, trace, _, err := s.resolve(req, false, false)
+	return pack, trace, err
+}
+
+// ResolveCached suppresses identical context delivery within this serving
+// session after rechecking current workspace, revocation, health, and policy.
+func (s *Session) ResolveCached(req contracts.ResolutionRequest, refresh bool) (resolver.Pack, []resolver.TraceStep, bool, error) {
+	return s.resolve(req, true, refresh)
+}
+
+func (s *Session) resolve(req contracts.ResolutionRequest, allowReuse bool, refresh bool) (resolver.Pack, []resolver.TraceStep, bool, error) {
 	// Task-origin rule (ADR-016): without a trusted integrity binding, task
 	// text is a retrieval hint only — enforced downstream by precedence
 	// tiers, recorded here.
 	tc, err := s.taskContext(req)
 	if err != nil {
-		return resolver.Pack{}, nil, err
+		return resolver.Pack{}, nil, false, err
 	}
 	// Store tombstones + durable ledger (ADR-027); an unreadable ledger
 	// fails closed for personalization.
 	revoked, _, err := s.Runtime.EffectiveRevoked(s.Capability.Profile, s.Store)
 	if err != nil {
-		return resolver.Pack{}, nil, err
+		return resolver.Pack{}, nil, false, err
 	}
 	health, err := s.Health()
 	if err != nil {
-		return resolver.Pack{}, nil, err
+		return resolver.Pack{}, nil, false, err
 	}
 	policyDigest, err := s.effectivePolicyDigest(revoked)
 	if err != nil {
-		return resolver.Pack{}, nil, err
+		return resolver.Pack{}, nil, false, err
+	}
+	cacheKey := ""
+	if allowReuse && s.issued != nil {
+		requestBytes, _ := json.Marshal(req)
+		material := strings.Join([]string{s.Capability.CapabilityID, s.View.IndexRevision(), policyDigest, string(requestBytes)}, "\x00")
+		cacheKey = fmt.Sprintf("%x", sha256.Sum256([]byte(material)))
+		s.issued.mu.Lock()
+		cached, ok := s.issued.resolved[cacheKey]
+		ttl := s.PackTTL
+		if ttl <= 0 {
+			ttl = DefaultPackTTL
+		}
+		if !refresh && ok && s.clock().Sub(cached.issuedAt) <= ttl {
+			s.issued.mu.Unlock()
+			return cached.pack, nil, true, nil
+		}
+		if ok {
+			delete(s.issued.resolved, cacheKey)
+		}
+		s.issued.mu.Unlock()
 	}
 	opts := resolver.Options{
 		PolicyDigest: policyDigest,
@@ -451,7 +483,30 @@ func (s *Session) Resolve(req contracts.ResolutionRequest) (resolver.Pack, []res
 	trace = safeTrace(trace)
 	s.recordTrace(&pack, trace, tc)
 	s.registerPack(pack, tc)
-	return pack, trace, nil
+	if cacheKey != "" && pack.PackID != "" {
+		s.issued.mu.Lock()
+		if s.issued.resolved == nil {
+			s.issued.resolved = map[string]cachedResolution{}
+		}
+		alreadyOrdered := false
+		for _, key := range s.issued.resolvedOrder {
+			if key == cacheKey {
+				alreadyOrdered = true
+				break
+			}
+		}
+		s.issued.resolved[cacheKey] = cachedResolution{pack: pack, issuedAt: s.clock()}
+		if !alreadyOrdered {
+			s.issued.resolvedOrder = append(s.issued.resolvedOrder, cacheKey)
+		}
+		for len(s.issued.resolvedOrder) > maxCachedResolutions {
+			old := s.issued.resolvedOrder[0]
+			s.issued.resolvedOrder = s.issued.resolvedOrder[1:]
+			delete(s.issued.resolved, old)
+		}
+		s.issued.mu.Unlock()
+	}
+	return pack, trace, false, nil
 }
 
 // taskContext is shared by serving and evaluation request entrypoints.

@@ -39,7 +39,7 @@ func TestMCPSourceEvidenceTraceAndHealth(t *testing.T) {
 	var p resolver.Pack
 	getPack := func() {
 		t.Helper()
-		text := resolveText(t, ctx, s, contracts.ToolResolveContext, map[string]any{"task": "Deploy the container rollout checklist"})
+		text := resolveText(t, ctx, s, contracts.ToolResolveContext, map[string]any{"task": "Deploy the container rollout checklist", "refresh": true})
 		if err := json.Unmarshal([]byte(text), &p); err != nil {
 			t.Fatal(err)
 		}

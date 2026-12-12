@@ -1,5 +1,16 @@
 # Be Me — Handoff (current execution snapshot)
 
+## Context reuse release candidate
+
+- Identical MCP resolution requests now reuse a session pack after checking
+  current policy, revocations, health, capability and index revision. Repeat
+  calls return only a `reused` marker and pack ID; `refresh: true` forces a
+  fresh pack. Cache is bounded and expires with pack authorization (ADR-050).
+- Agent bootstrap and MCP initialize guidance say to reuse context for the
+  current task and avoid calls after every message. This is guidance, not proof
+  of agent use or obedience.
+- Version: `v0.1.0-alpha.4`; release and Mac installation remain pending.
+
 ## Guided ruleset candidate
 
 - Added rules-only setup for user-authored global instructions, preserving
@@ -28,8 +39,8 @@
   remain unfinished. Exact-head CI and a fresh-reader rerun still apply.
 
 
-**Current position:** the source version is `v0.1.0-alpha.3`; its ruleset
-candidate is under review. The [release list](https://github.com/0merUfuk/beme/releases)
+**Current position:** source version `v0.1.0-alpha.4` includes session-level
+MCP context reuse; release verification and Mac installation are pending. The [release list](https://github.com/0merUfuk/beme/releases)
 and exact-head CI establish publication, not this source version. A prior local
 rollout verified installed CLI and configured MCP connections, not model use.
 See §1 for the status and limits. The revision notes below are historical.
@@ -153,8 +164,9 @@ release decision (see §1).
 
 ## 1. Status
 
-The source version is `v0.1.0-alpha.3`. The guided ruleset changes are a
-candidate, not proof of a published release. Read [PR #7](https://github.com/0merUfuk/beme/pull/7),
+The source version is `v0.1.0-alpha.4`. MCP context reuse suppresses duplicate
+identical requests within one serving session; the release list and exact-head
+CI establish publication, not this source version. Read [PR #7](https://github.com/0merUfuk/beme/pull/7),
 exact-head CI and the [release list](https://github.com/0merUfuk/beme/releases)
 for live state. Earlier independent review covered a previous source revision;
 live-model benefit remains `not_run`. Fresh-reader acceptance, verified

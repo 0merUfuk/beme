@@ -13,6 +13,72 @@ import (
 
 func appLoad(cfg string) (*app.Runtime, error) { return app.Load(cfg) }
 
+func TestResolveCachedReusesExactRequestAndRefreshesSafely(t *testing.T) {
+	cfg := t.TempDir()
+	root := t.TempDir()
+	entryDir := filepath.Join(root, "entries")
+	if err := os.MkdirAll(entryDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	entry := "---\nid: S-001\ntitle: \"Synthetic guidance\"\ntype: heuristic\nstatus: active\n---\n\nUse concise, task-relevant context.\n"
+	if err := os.WriteFile(filepath.Join(entryDir, "S-001.md"), []byte(entry), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(cfg, "sources"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	descriptor := "schema_version: \"1\"\nsource_id: safe-test\ntype: directory\nroot: " + root + "\npurpose: [safe_declassified]\ntrust: canonical\ninstruction_semantics: registered_files_only\nauthority_ceiling: recommended\nsensitivity: public_general\nprofiles_allowed: [work-safe]\ningestion_mode: index_content\ninclude: [\"entries/**/*.md\"]\n"
+	if err := os.WriteFile(filepath.Join(cfg, "sources", "safe.yaml"), []byte(descriptor), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rt, err := app.Load(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rt.BuildProfile(contracts.ProfileWorkSafe); err != nil {
+		t.Fatal(err)
+	}
+	sess, err := rt.Serve(contracts.ProfileWorkSafe, "cap_cache_test", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Store.Close()
+	req := contracts.ResolutionRequest{SchemaVersion: contracts.SchemaVersion, Task: "synthetic context reuse task", BudgetHintTokens: 900}
+	first, _, reused, err := sess.ResolveCached(req, false)
+	if err != nil || reused {
+		t.Fatalf("first resolve reused=%v err=%v", reused, err)
+	}
+	second, _, reused, err := sess.ResolveCached(req, false)
+	if err != nil || !reused || first.PackID != second.PackID {
+		t.Fatalf("repeat pack=%q reused=%v err=%v", second.PackID, reused, err)
+	}
+	if len(first.DeliveredItems()) == 0 {
+		t.Fatal("fixture should select a context item")
+	}
+	if _, err := sess.ExpandItem(second.PackID, first.DeliveredItems()[0].RecordID); err != nil {
+		t.Fatalf("reused pack lost its expansion authorization: %v", err)
+	}
+	changed := req
+	changed.Task += " changed"
+	third, _, reused, err := sess.ResolveCached(changed, false)
+	if err != nil || reused || third.PackID == first.PackID {
+		t.Fatalf("changed task pack=%q reused=%v err=%v", third.PackID, reused, err)
+	}
+	refreshed, _, reused, err := sess.ResolveCached(req, true)
+	if err != nil || reused || refreshed.PackID == first.PackID {
+		t.Fatalf("refresh pack=%q reused=%v err=%v", refreshed.PackID, reused, err)
+	}
+	afterRefresh, _, reused, err := sess.ResolveCached(req, false)
+	if err != nil || !reused || afterRefresh.PackID != refreshed.PackID {
+		t.Fatalf("post-refresh pack=%q reused=%v err=%v", afterRefresh.PackID, reused, err)
+	}
+	changed.BudgetHintTokens++
+	fourth, _, reused, err := sess.ResolveCached(changed, false)
+	if err != nil || reused || fourth.PackID == third.PackID {
+		t.Fatalf("changed budget pack=%q reused=%v err=%v", fourth.PackID, reused, err)
+	}
+}
+
 // TestWorkSafeBoundaryAtConstruction proves FR-012/ADR-018: the work-safe
 // builder ingests ONLY approved safe-manifest sources. A personal source
 // present in the same config is never read by the work-safe build path.

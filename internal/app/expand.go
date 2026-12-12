@@ -38,10 +38,21 @@ type issuedPack struct {
 }
 
 type packRegistry struct {
-	mu    sync.Mutex
-	packs map[string]*issuedPack
-	order []string
+	mu            sync.Mutex
+	packs         map[string]*issuedPack
+	order         []string
+	resolved      map[string]cachedResolution
+	resolvedOrder []string
 }
+
+// cachedResolution is a session-local copy of a previously returned pack.
+// Reuse is permitted only after the caller recomputes current policy state.
+type cachedResolution struct {
+	pack     resolver.Pack
+	issuedAt time.Time
+}
+
+const maxCachedResolutions = 64
 
 func newOpaqueToken() string {
 	b := make([]byte, 16)

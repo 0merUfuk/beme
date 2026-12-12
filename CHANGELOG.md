@@ -4,6 +4,14 @@ All notable changes. Format: Keep a Changelog; versioning: semantic.
 
 ## [Unreleased]
 
+## [0.1.0-alpha.4]
+
+### Added
+- Reuse identical context requests within one MCP session by returning a compact
+  pack reference instead of sending the same context again. `refresh: true`
+  requests a new pack; changed tasks and request scope resolve independently.
+- Clarify that agents should reuse task context and call Be Me only when needed.
+
 ## [0.1.0-alpha.3]
 
 ### Added
