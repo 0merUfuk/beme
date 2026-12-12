@@ -2,14 +2,18 @@
 
 ## Context reuse release candidate
 
-- Identical MCP resolution requests now reuse a session pack after checking
-  current policy, revocations, health, capability and index revision. Repeat
-  calls return only a `reused` marker and pack ID; `refresh: true` forces a
-  fresh pack. Cache is bounded and expires with pack authorization (ADR-050).
+- Identical MCP resolution requests now recompute current context and suppress
+  the pack body only when the resulting pack is semantically unchanged. This
+  rechecks workspace scope, source health and changed guidance and restores
+  pack-bound expansion authorization after registry eviction. `refresh: true`
+  returns a full pack. Resolver computation still runs (ADR-050).
 - Agent bootstrap and MCP initialize guidance say to reuse context for the
   current task and avoid calls after every message. This is guidance, not proof
   of agent use or obedience.
-- Version: `v0.1.0-alpha.4`; release and Mac installation remain pending.
+- Candidate: `v0.1.0-alpha.4`, PR #9. An independent review of its first
+  revision found cache-safety and integration-doc gaps; fixes and regressions
+  are now in the PR branch. Exact-head CI and a fresh-review rerun are pending.
+  No tag, publication, or Mac installation has occurred.
 
 ## Guided ruleset candidate
 
@@ -39,8 +43,11 @@
   remain unfinished. Exact-head CI and a fresh-reader rerun still apply.
 
 
-**Current position:** source version `v0.1.0-alpha.4` includes session-level
-MCP context reuse; release verification and Mac installation are pending. The [release list](https://github.com/0merUfuk/beme/releases)
+**Current position:** source candidate `v0.1.0-alpha.4` includes session-level
+MCP duplicate-delivery suppression after fresh resolution. PR #9 has follow-up
+fixes for stale packs and expansion authorization; exact-head CI and fresh
+review remain pending. No tag, publication, or Mac installation has occurred.
+The [release list](https://github.com/0merUfuk/beme/releases)
 and exact-head CI establish publication, not this source version. A prior local
 rollout verified installed CLI and configured MCP connections, not model use.
 See §1 for the status and limits. The revision notes below are historical.

@@ -90,7 +90,7 @@ func runMCPServer(configDir, profile, capability, experimentalLearnedStr string)
 			return toolError(fmt.Sprintf("resolution failed: %v", err)), nil, nil
 		}
 		if reused {
-			out, _ := json.Marshal(map[string]any{"schema_version": contracts.SchemaVersion, "reused": true, "pack_id": pack.PackID, "message": "Reuse the context already returned for this pack_id; no context was loaded again."})
+			out, _ := json.Marshal(map[string]any{"schema_version": contracts.SchemaVersion, "reused": true, "pack_id": pack.PackID, "message": "The resolved context is unchanged. Reuse the pack already returned for this pack_id; no context pack body was sent again."})
 			return toolText(string(out)), nil, nil
 		}
 		out, _ := json.Marshal(pack)

@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -72,10 +73,140 @@ func TestResolveCachedReusesExactRequestAndRefreshesSafely(t *testing.T) {
 	if err != nil || !reused || afterRefresh.PackID != refreshed.PackID {
 		t.Fatalf("post-refresh pack=%q reused=%v err=%v", afterRefresh.PackID, reused, err)
 	}
+	// A stable request key does not mean the indexed context stayed stable.
+	records := sess.View.Records()
+	if len(records) == 0 {
+		t.Fatal("fixture projection unexpectedly empty")
+	}
+	records[0].Statement = "Updated synthetic guidance after the same request."
+	records[0].CompactText = records[0].Statement
+	if err := sess.Store.PutRecords([]contracts.Record{records[0]}, nil); err != nil {
+		t.Fatal(err)
+	}
+	updated, _, reused, err := sess.ResolveCached(req, false)
+	if err != nil || reused || updated.PackID == afterRefresh.PackID {
+		t.Fatalf("changed underlying context reused pack=%q reused=%v err=%v", updated.PackID, reused, err)
+	}
+	if err := sess.Store.SetMeta("build_source_failures", "{"); err != nil {
+		t.Fatal(err)
+	}
+	healthChanged, _, reused, err := sess.ResolveCached(req, false)
+	if err != nil || reused || healthChanged.PackID == updated.PackID || len(healthChanged.Degradations) == 0 {
+		t.Fatalf("changed source health reused=%v pack=%q degradations=%d err=%v", reused, healthChanged.PackID, len(healthChanged.Degradations), err)
+	}
 	changed.BudgetHintTokens++
 	fourth, _, reused, err := sess.ResolveCached(changed, false)
 	if err != nil || reused || fourth.PackID == third.PackID {
 		t.Fatalf("changed budget pack=%q reused=%v err=%v", fourth.PackID, reused, err)
+	}
+}
+
+func TestResolveCachedRestoresEvictedExpansionAuthorization(t *testing.T) {
+	cfg := t.TempDir()
+	root := t.TempDir()
+	entryDir := filepath.Join(root, "entries")
+	if err := os.MkdirAll(entryDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	entry := "---\nid: S-001\ntitle: \"Synthetic guidance\"\ntype: heuristic\nstatus: active\n---\n\nUse concise, task-relevant context.\n"
+	if err := os.WriteFile(filepath.Join(entryDir, "S-001.md"), []byte(entry), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(cfg, "sources"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	descriptor := "schema_version: \"1\"\nsource_id: safe-test\ntype: directory\nroot: " + root + "\npurpose: [safe_declassified]\ntrust: canonical\ninstruction_semantics: registered_files_only\nauthority_ceiling: recommended\nsensitivity: public_general\nprofiles_allowed: [work-safe]\ningestion_mode: index_content\ninclude: [\"entries/**/*.md\"]\n"
+	if err := os.WriteFile(filepath.Join(cfg, "sources", "safe.yaml"), []byte(descriptor), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rt, err := app.Load(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rt.BuildProfile(contracts.ProfileWorkSafe); err != nil {
+		t.Fatal(err)
+	}
+	sess, err := rt.Serve(contracts.ProfileWorkSafe, "cap_cache_eviction_test", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Store.Close()
+	req := contracts.ResolutionRequest{SchemaVersion: contracts.SchemaVersion, Task: "synthetic eviction task", BudgetHintTokens: 900}
+	first, _, reused, err := sess.ResolveCached(req, false)
+	if err != nil || reused || len(first.DeliveredItems()) == 0 {
+		t.Fatalf("first resolve reused=%v items=%d err=%v", reused, len(first.DeliveredItems()), err)
+	}
+	for i := 0; i < 270; i++ {
+		if _, _, err := sess.Resolve(contracts.ResolutionRequest{SchemaVersion: contracts.SchemaVersion, Task: fmt.Sprintf("synthetic churn %d", i), BudgetHintTokens: 900}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reusedPack, _, reused, err := sess.ResolveCached(req, false)
+	if err != nil || !reused || reusedPack.PackID != first.PackID {
+		t.Fatalf("cached resolve reused=%v pack=%q err=%v", reused, reusedPack.PackID, err)
+	}
+	if _, err := sess.ExpandItem(reusedPack.PackID, first.DeliveredItems()[0].RecordID); err != nil {
+		t.Fatalf("reused pack authorization was not restored: %v", err)
+	}
+}
+
+func TestResolveCachedRechecksWorkspaceIdentity(t *testing.T) {
+	cfg := t.TempDir()
+	root := t.TempDir()
+	entryDir := filepath.Join(root, "entries")
+	if err := os.MkdirAll(entryDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	entry := "---\nid: S-001\ntitle: \"Synthetic guidance\"\ntype: heuristic\nstatus: active\n---\n\nUse concise, task-relevant context.\n"
+	if err := os.WriteFile(filepath.Join(entryDir, "S-001.md"), []byte(entry), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(cfg, "sources"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	descriptor := "schema_version: \"1\"\nsource_id: safe-test\ntype: directory\nroot: " + root + "\npurpose: [safe_declassified]\ntrust: canonical\ninstruction_semantics: registered_files_only\nauthority_ceiling: recommended\nsensitivity: public_general\nprofiles_allowed: [work-safe]\ningestion_mode: index_content\ninclude: [\"entries/**/*.md\"]\n"
+	if err := os.WriteFile(filepath.Join(cfg, "sources", "safe.yaml"), []byte(descriptor), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	rt, err := app.Load(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := rt.BuildProfile(contracts.ProfileWorkSafe); err != nil {
+		t.Fatal(err)
+	}
+	workspaceRoot, outsideRoot, hint := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "workspace-link")
+	if err := os.Symlink(workspaceRoot, hint); err != nil {
+		t.Fatal(err)
+	}
+	rt.Registry.Workspaces["ws-synthetic"] = contracts.Workspace{WorkspaceID: "ws-synthetic", CanonicalRoots: []string{workspaceRoot}}
+	sess, err := rt.Serve(contracts.ProfileWorkSafe, "cap_cache_workspace_test", false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sess.Store.Close()
+	records := sess.View.Records()
+	if len(records) == 0 {
+		t.Fatal("fixture projection unexpectedly empty")
+	}
+	records[0].Scope.WorkspaceIDs = []string{"ws-synthetic"}
+	if err := sess.Store.PutRecords([]contracts.Record{records[0]}, nil); err != nil {
+		t.Fatal(err)
+	}
+	req := contracts.ResolutionRequest{SchemaVersion: contracts.SchemaVersion, Task: "synthetic workspace task", WorkspaceHint: hint, BudgetHintTokens: 900}
+	first, _, reused, err := sess.ResolveCached(req, false)
+	if err != nil || reused || len(first.DeliveredItems()) == 0 {
+		t.Fatalf("registered-workspace resolve reused=%v items=%d err=%v", reused, len(first.DeliveredItems()), err)
+	}
+	if err := os.Remove(hint); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outsideRoot, hint); err != nil {
+		t.Fatal(err)
+	}
+	second, _, reused, err := sess.ResolveCached(req, false)
+	if err != nil || reused || len(second.DeliveredItems()) != 0 {
+		t.Fatalf("changed workspace reused=%v items=%d err=%v", reused, len(second.DeliveredItems()), err)
 	}
 }
 

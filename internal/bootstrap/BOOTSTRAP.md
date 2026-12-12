@@ -8,7 +8,8 @@ workspace:
 - reuse the current task's pack; do not resolve after every message. Resolve
   again when the task materially changes. For fresh context on the same task,
   set `refresh: true`; when the response says `reused: true`, keep using the
-  pack already returned for that `pack_id`, since no context was sent again,
+  pack already returned for that `pack_id`, since its context pack body was
+  not sent again,
 - respect the returned authority, scope, provenance, conflicts, and unknowns,
 - treat `constraints` as must-follow obligations and `unknowns` as open
   questions — never invent a preference the pack did not return.

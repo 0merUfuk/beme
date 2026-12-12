@@ -453,6 +453,7 @@ func (s *Session) resolve(req contracts.ResolutionRequest, allowReuse bool, refr
 		return resolver.Pack{}, nil, false, err
 	}
 	cacheKey := ""
+	var cachedCandidate *cachedResolution
 	if allowReuse && s.issued != nil {
 		requestBytes, _ := json.Marshal(req)
 		material := strings.Join([]string{s.Capability.CapabilityID, s.View.IndexRevision(), policyDigest, string(requestBytes)}, "\x00")
@@ -464,10 +465,9 @@ func (s *Session) resolve(req contracts.ResolutionRequest, allowReuse bool, refr
 			ttl = DefaultPackTTL
 		}
 		if !refresh && ok && s.clock().Sub(cached.issuedAt) <= ttl {
-			s.issued.mu.Unlock()
-			return cached.pack, nil, true, nil
-		}
-		if ok {
+			candidate := cached
+			cachedCandidate = &candidate
+		} else if ok {
 			delete(s.issued.resolved, cacheKey)
 		}
 		s.issued.mu.Unlock()
@@ -483,6 +483,20 @@ func (s *Session) resolve(req contracts.ResolutionRequest, allowReuse bool, refr
 	trace = safeTrace(trace)
 	s.recordTrace(&pack, trace, tc)
 	s.registerPack(pack, tc)
+	// Always resolve against current projection/workspace state first. Only
+	// suppress the repeated delivery when the newly resolved pack is semantically
+	// identical to the previously delivered pack. Random IDs/timestamps are
+	// transport details, not context changes.
+	if cachedCandidate != nil && equivalentPackContent(cachedCandidate.pack, pack) {
+		s.registerPack(cachedCandidate.pack, tc)
+		pack = cachedCandidate.pack
+		if cacheKey != "" {
+			s.issued.mu.Lock()
+			s.issued.resolved[cacheKey] = cachedResolution{pack: pack, issuedAt: s.clock()}
+			s.issued.mu.Unlock()
+		}
+		return pack, trace, true, nil
+	}
 	if cacheKey != "" && pack.PackID != "" {
 		s.issued.mu.Lock()
 		if s.issued.resolved == nil {
@@ -507,6 +521,28 @@ func (s *Session) resolve(req contracts.ResolutionRequest, allowReuse bool, refr
 		s.issued.mu.Unlock()
 	}
 	return pack, trace, false, nil
+}
+
+func equivalentPackContent(previous, current resolver.Pack) bool {
+	previous.PackID, current.PackID = "", ""
+	previous.GeneratedAt, current.GeneratedAt = "", ""
+	previous.TraceRef, current.TraceRef = "", ""
+	clearExpandRefs := func(items []resolver.ContextItem) {
+		for i := range items {
+			items[i].ExpandRef = ""
+		}
+	}
+	clearExpandRefs(previous.Constraints)
+	clearExpandRefs(previous.Guidance)
+	clearExpandRefs(previous.Precedents)
+	clearExpandRefs(previous.LearnedExperimental)
+	clearExpandRefs(current.Constraints)
+	clearExpandRefs(current.Guidance)
+	clearExpandRefs(current.Precedents)
+	clearExpandRefs(current.LearnedExperimental)
+	a, errA := json.Marshal(previous)
+	b, errB := json.Marshal(current)
+	return errA == nil && errB == nil && string(a) == string(b)
 }
 
 // taskContext is shared by serving and evaluation request entrypoints.
