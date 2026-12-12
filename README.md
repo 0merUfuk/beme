@@ -100,7 +100,9 @@ guide and the owner-gated private-evaluation workflow.
 
 ## Install and first deployment
 
-Install options, in order of preference. No Homebrew tap is provided yet.
+Install options, in order of preference.
+
+**Homebrew (macOS and Linux):** `brew install 0merUfuk/beme/beme` installs the latest published pre-release; `brew install --HEAD 0merUfuk/beme/beme` builds `main` from source.
 
 1. **Recommended: release archive.** Download the archive and checksum file
    from a **published** [GitHub release](https://github.com/0merUfuk/beme/releases).
