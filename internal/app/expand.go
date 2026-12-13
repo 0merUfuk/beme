@@ -87,8 +87,11 @@ func (s *Session) registerPack(pack resolver.Pack, tc policy.TaskContext) {
 	if s.issued.packs == nil {
 		s.issued.packs = map[string]*issuedPack{}
 	}
+	_, alreadyIssued := s.issued.packs[pack.PackID]
 	s.issued.packs[pack.PackID] = &issuedPack{records: ids, tc: tc, generation: gen, issuedAt: s.clock()}
-	s.issued.order = append(s.issued.order, pack.PackID)
+	if !alreadyIssued {
+		s.issued.order = append(s.issued.order, pack.PackID)
+	}
 	for len(s.issued.order) > maxIssuedPacks {
 		delete(s.issued.packs, s.issued.order[0])
 		s.issued.order = s.issued.order[1:]

@@ -145,6 +145,11 @@ func TestResolveCachedRestoresEvictedExpansionAuthorization(t *testing.T) {
 	if err != nil || !reused || reusedPack.PackID != first.PackID {
 		t.Fatalf("cached resolve reused=%v pack=%q err=%v", reused, reusedPack.PackID, err)
 	}
+	for i := 0; i < 270; i++ {
+		if _, _, reused, err := sess.ResolveCached(req, false); err != nil || !reused {
+			t.Fatalf("repeated cached resolution %d reused=%v err=%v", i, reused, err)
+		}
+	}
 	if _, err := sess.ExpandItem(reusedPack.PackID, first.DeliveredItems()[0].RecordID); err != nil {
 		t.Fatalf("reused pack authorization was not restored: %v", err)
 	}
