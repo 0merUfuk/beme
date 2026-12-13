@@ -81,6 +81,9 @@ func TestFinalBoundedBacklogKeepsLatestRecapture(t *testing.T) {
 		t.Fatalf("bounded inbox pass read %d proposals; want 1..128", first.Inbox)
 	}
 	mergedRecapture := has(first, "merged", recap.ID)
+	if mergedRecapture && !fileExists(b.Path) {
+		t.Fatal("older revision was processed before the latest recapture")
+	}
 	if !mergedRecapture && !fileExists(recap.Path) {
 		t.Fatalf("unprocessed latest recapture was not preserved: %+v", first)
 	}
@@ -92,6 +95,9 @@ func TestFinalBoundedBacklogKeepsLatestRecapture(t *testing.T) {
 		finalHour = 4 + pass
 		report := mustDoctor(t, v, t0.Add(time.Duration(finalHour)*time.Hour))
 		mergedRecapture = has(report, "merged", recap.ID)
+		if mergedRecapture && !fileExists(b.Path) {
+			t.Fatal("older revision was processed before the latest recapture")
+		}
 	}
 	if !mergedRecapture {
 		t.Fatalf("latest recapture was not handled by repeated bounded passes; first=%+v", first)
