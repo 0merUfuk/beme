@@ -38,10 +38,21 @@ type issuedPack struct {
 }
 
 type packRegistry struct {
-	mu    sync.Mutex
-	packs map[string]*issuedPack
-	order []string
+	mu            sync.Mutex
+	packs         map[string]*issuedPack
+	order         []string
+	resolved      map[string]cachedResolution
+	resolvedOrder []string
 }
+
+// cachedResolution is a session-local copy of a previously returned pack.
+// Reuse is permitted only after the caller recomputes current policy state.
+type cachedResolution struct {
+	pack     resolver.Pack
+	issuedAt time.Time
+}
+
+const maxCachedResolutions = 64
 
 func newOpaqueToken() string {
 	b := make([]byte, 16)
@@ -76,8 +87,11 @@ func (s *Session) registerPack(pack resolver.Pack, tc policy.TaskContext) {
 	if s.issued.packs == nil {
 		s.issued.packs = map[string]*issuedPack{}
 	}
+	_, alreadyIssued := s.issued.packs[pack.PackID]
 	s.issued.packs[pack.PackID] = &issuedPack{records: ids, tc: tc, generation: gen, issuedAt: s.clock()}
-	s.issued.order = append(s.issued.order, pack.PackID)
+	if !alreadyIssued {
+		s.issued.order = append(s.issued.order, pack.PackID)
+	}
 	for len(s.issued.order) > maxIssuedPacks {
 		delete(s.issued.packs, s.issued.order[0])
 		s.issued.order = s.issued.order[1:]

@@ -55,7 +55,7 @@ synthetic grades never establish live benefit. See
 
 ## Status
 
-**Alpha source version: `v0.1.0-alpha.3`.** Contracts, context runtime, narrow
+**Alpha source version: `v0.1.0-alpha.4`.** Contracts, context runtime, narrow
 MCP surface, CLI, learning review and non-canonical work memory are implemented.
 The [GitHub releases](https://github.com/0merUfuk/beme/releases) list is the
 authority for published versions and downloadable assets; a source version

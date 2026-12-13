@@ -62,10 +62,11 @@ func runMCPServer(configDir, profile, capability, experimentalLearnedStr string)
 		TaskKindHints []string `json:"task_kind_hints,omitempty" jsonschema:"facet hints; clamped by the runtime"`
 		RiskHint      string   `json:"risk_hint,omitempty" jsonschema:"low|medium|high hint"`
 		BudgetHint    int      `json:"budget_hint_tokens,omitempty" jsonschema:"token budget hint; may only narrow"`
+		Refresh       bool     `json:"refresh,omitempty" jsonschema:"force a fresh pack for this request instead of reusing the session pack"`
 	}
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        contracts.ToolResolveContext,
-		Description: "Resolve a scoped ContextPack for the current task. The serving capability is process-bound; request fields are retrieval hints only and can never widen scope or authority.",
+		Description: "Resolve a scoped ContextPack for the current task. Identical requests reuse the existing session pack and return only its pack_id; set refresh=true to retrieve fresh context. The serving capability is process-bound; request fields are retrieval hints only and can never widen scope or authority.",
 	}, func(ctx context.Context, req *mcp.CallToolRequest, args resolveArgs) (*mcp.CallToolResult, any, error) {
 		if strings.TrimSpace(args.Task) == "" {
 			return toolError("task is required"), nil, nil
@@ -81,12 +82,16 @@ func runMCPServer(configDir, profile, capability, experimentalLearnedStr string)
 		case "low", "medium", "high":
 			r.RiskHint = args.RiskHint
 		}
-		pack, _, err := sess.Resolve(r)
+		pack, _, reused, err := sess.ResolveCached(r, args.Refresh)
 		if err != nil {
 			if errors.Is(err, app.ErrLedgerUnusable) {
 				return toolError(policyBlockedMsg), nil, nil
 			}
 			return toolError(fmt.Sprintf("resolution failed: %v", err)), nil, nil
+		}
+		if reused {
+			out, _ := json.Marshal(map[string]any{"schema_version": contracts.SchemaVersion, "reused": true, "pack_id": pack.PackID, "message": "The resolved context is unchanged. Reuse the pack already returned for this pack_id; no context pack body was sent again."})
+			return toolText(string(out)), nil, nil
 		}
 		out, _ := json.Marshal(pack)
 		return toolText(string(out)), nil, nil
