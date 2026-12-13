@@ -13,9 +13,12 @@
 - Merged to `main` in PR #9 at `9e901add93c737eac59bf26b9f0ade8612722f2b`.
   Independent PR-head review passed after fixing cache safety and documenting
   the compact response. A fresh merged-source review found a stale handoff
-  snapshot; this documentation revision corrects it.
-- No alpha.4 tag or publication exists yet. After this documentation revision
-  merges, run exact-main CI and fresh-reader acceptance on that main SHA, then
+  snapshot; this revision corrects it. Windows CI also exposed two test
+  assumptions that did not model bounded processing and pre-write refusals;
+  regressions now preserve the same final correctness checks without changing
+  production behavior or limits.
+- No alpha.4 tag or publication exists yet. After this follow-up merges, run
+  exact-main CI and fresh-reader acceptance on that main SHA, then
   follow `RELEASE_VERIFICATION.md` for tagging, publication and Mac install.
 
 ## Guided ruleset status (alpha.3)

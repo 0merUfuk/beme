@@ -180,17 +180,19 @@ today's authorization or release state. Current snapshot: alpha.4 source merged
 in PR #9 at `9e901add93c737eac59bf26b9f0ade8612722f2b`; PR-head CI and the
 independent context-reuse review passed. Exact-main CI and a fresh-reader review
 found that the handoff still described PR #9 as open; this revision corrects
-that status. No alpha.4 tag or release exists. The next authorized steps and
-live gates are in [`HANDOFF.md`](HANDOFF.md) §1. Historical V1 evidence does not
-establish the new package's CI, downloaded-artifact behavior or agent use.
+that status and makes two Windows test assumptions match bounded processing
+and pre-write refusal semantics. No alpha.4 tag or release exists. The next
+authorized steps and live gates are in [`HANDOFF.md`](HANDOFF.md) §1.
+Historical V1 evidence does not establish the new package's CI,
+downloaded-artifact behavior or agent use.
 
 ### Readiness (reported independently)
 
 | Category | State | Evidence / blocker |
 |---|---|---|
-| Engineering acceptance | PR #9 context-reuse source accepted; this revision corrects its stale handoff | independent PR-head acceptance passed; exact-main fresh-reader identified the status gap; release gates remain in HANDOFF §1 |
-| Merge authorization | alpha publication authorized by ADR-041 and the owner's explicit alpha.4 release/install instruction | PR #9 is merged; the docs-only correction must merge before release; this does not waive exact-head gates |
-| Release verification | alpha.4 not tagged or published | exact-main CI and fresh-reader gate remain required after the handoff correction; follow RELEASE_VERIFICATION.md |
+| Engineering acceptance | PR #9 context-reuse source accepted; this revision corrects its stale handoff and Windows test assumptions | independent PR-head acceptance passed; exact-main fresh-reader identified the status gap; release gates remain in HANDOFF §1 |
+| Merge authorization | alpha publication authorized by ADR-041 and the owner's explicit alpha.4 release/install instruction | PR #9 is merged; this follow-up must merge before release; this does not waive exact-head gates |
+| Release verification | alpha.4 not tagged or published | exact-main CI and fresh-reader gate remain required after this follow-up; follow RELEASE_VERIFICATION.md |
 | Personal effectiveness demonstrated | not_run / unmeasured | truthful mechanisms and constructed grades are not separately approved real-task measurement |
 
 ### Safety and data-integrity invariants
