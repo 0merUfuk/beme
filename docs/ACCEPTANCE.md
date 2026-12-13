@@ -176,13 +176,12 @@ threshold is lowered here.
 
 Historical: the 2026-10-09 candidate and its review are recorded in ADR-036–040
 and `EFFECTIVENESS_REVIEW.md`; PR #3 and its publication findings do not define
-today's authorization or release state. Current snapshot: alpha.4 source merged
-in PR #9 at `9e901add93c737eac59bf26b9f0ade8612722f2b`; PR-head CI and the
-independent context-reuse review passed. Exact-main CI and a fresh-reader review
-found that the handoff still described PR #9 as open; this revision corrects
-that status and makes two Windows test assumptions match bounded processing
-and pre-write refusal semantics. No alpha.4 tag or release exists. The next
-authorized steps and live gates are in [`HANDOFF.md`](HANDOFF.md) §1.
+today's authorization or release state. Alpha.4 source was merged in PR #9 at
+`9e901add93c737eac59bf26b9f0ade8612722f2b`; PR #10 corrected the handoff and
+Windows test assumptions. PR-head CI and the independent context-reuse review
+passed. Determine live status from latest `main` and exact-SHA checks, the
+GitHub release/tag/assets, and the installed `current` target. The first
+unsatisfied gate and next action are recorded in [`HANDOFF.md`](HANDOFF.md) §1.
 Historical V1 evidence does not establish the new package's CI,
 downloaded-artifact behavior or agent use.
 
@@ -190,9 +189,9 @@ downloaded-artifact behavior or agent use.
 
 | Category | State | Evidence / blocker |
 |---|---|---|
-| Engineering acceptance | PR #9 context-reuse source accepted; this revision corrects its stale handoff and Windows test assumptions | independent PR-head acceptance passed; exact-main fresh-reader identified the status gap; release gates remain in HANDOFF §1 |
-| Merge authorization | alpha publication authorized by ADR-041 and the owner's explicit alpha.4 release/install instruction | PR #9 is merged; this follow-up must merge before release; this does not waive exact-head gates |
-| Release verification | alpha.4 not tagged or published | exact-main CI and fresh-reader gate remain required after this follow-up; follow RELEASE_VERIFICATION.md |
+| Engineering acceptance | PR #9 context-reuse source accepted; PR #10 corrected handoff and Windows test assumptions | independent PR-head acceptance passed; inspect latest main and exact-SHA checks for current readiness |
+| Merge authorization | alpha publication authorized by ADR-041 and the owner's explicit alpha.4 release/install instruction | authorization persists; exact-head CI, fresh-reader acceptance, and artifact verification remain mandatory |
+| Release verification | determine from live tag, release assets, and installed target | complete the first unsatisfied gate in HANDOFF §1 and RELEASE_VERIFICATION.md |
 | Personal effectiveness demonstrated | not_run / unmeasured | truthful mechanisms and constructed grades are not separately approved real-task measurement |
 
 ### Safety and data-integrity invariants

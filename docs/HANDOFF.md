@@ -12,14 +12,14 @@
   of agent use or obedience.
 - Merged to `main` in PR #9 at `9e901add93c737eac59bf26b9f0ade8612722f2b`.
   Independent PR-head review passed after fixing cache safety and documenting
-  the compact response. A fresh merged-source review found a stale handoff
-  snapshot; this revision corrects it. Windows CI also exposed two test
-  assumptions that did not model bounded processing and pre-write refusals;
-  regressions now preserve the same final correctness checks without changing
-  production behavior or limits.
-- No alpha.4 tag or publication exists yet. After this follow-up merges, run
-  exact-main CI and fresh-reader acceptance on that main SHA, then
-  follow `RELEASE_VERIFICATION.md` for tagging, publication and Mac install.
+  the compact response. PR #10 then corrected the handoff status and two
+  Windows test assumptions about bounded processing and pre-write refusals;
+  those test-only changes did not change production behavior or limits.
+- Determine live delivery state from the latest `main` commit and its required
+  checks, the [release list](https://github.com/0merUfuk/beme/releases), and
+  the installed `current` target. Version strings alone do not establish
+  publication or installation. Follow §1 and `RELEASE_VERIFICATION.md` from
+  the first unsatisfied gate.
 
 ## Guided ruleset status (alpha.3)
 
@@ -174,16 +174,15 @@ release decision (see §1).
 
 ## 1. Status
 
-The source version is `v0.1.0-alpha.4` (candidate, not published), merged in PR #9 at
-`9e901add93c737eac59bf26b9f0ade8612722f2b`. PR-head CI and independent
-context-reuse acceptance passed (independent review). Exact-main CI and
-fresh-reader review found a
-stale handoff snapshot; this revision corrects it. No alpha.4 tag or publication
-exists yet. After this documentation revision merges, verify exact-main CI and
-fresh-reader acceptance, then tag/release and install per
-[`RELEASE_VERIFICATION.md`](RELEASE_VERIFICATION.md). Live-model benefit and
-actual agent use remain `not_run`; the [release list](https://github.com/0merUfuk/beme/releases)
-establishes publication. Older records below are historical evidence.
+The source version is `v0.1.0-alpha.4`, merged in PR #9 at
+`9e901add93c737eac59bf26b9f0ade8612722f2b`, with the Windows test and handoff
+follow-up merged in PR #10. PR-head CI and independent review of context reuse
+passed. For the current release state, inspect latest `main`, its exact-SHA
+required checks, the [release list](https://github.com/0merUfuk/beme/releases),
+and the installed `current` target. Proceed in order through exact-main CI,
+fresh-reader acceptance, tag/release, artifact verification and Mac install;
+record the first unsatisfied gate. Live-model benefit and actual agent use
+remain `not_run`. Older records below are historical evidence.
 
 A fresh public-only reader at `0825a08` identified a stale historical
 acceptance label and inaccurate Python bootstrap wording; both are corrected
@@ -770,6 +769,10 @@ ADR-001…021 from the blueprint, ratified with live verification. New:
   user-owned (ADR-010); the batch-review CLI is implemented.
 
 ## 8. Exact next step
+
+Inspect latest `main` and release state, then complete the first unsatisfied
+gate in §1 and [`RELEASE_VERIFICATION.md`](RELEASE_VERIFICATION.md). Do not
+infer publication or installation from source version or tag alone.
 
 1. Continue from [the current status in §1](#1-status), its linked PR/CI records
    and the selected candidate's exact source identity. Do not replay initial
