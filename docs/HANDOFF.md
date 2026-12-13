@@ -10,10 +10,13 @@
 - Agent bootstrap and MCP initialize guidance say to reuse context for the
   current task and avoid calls after every message. This is guidance, not proof
   of agent use or obedience.
-- Candidate: `v0.1.0-alpha.4`, PR #9. An independent review of its first
-  revision found cache-safety and integration-doc gaps; fixes and regressions
-  are now in the PR branch. Exact-head CI and a fresh-review rerun are pending.
-  No tag, publication, or Mac installation has occurred.
+- Merged to `main` in PR #9 at `9e901add93c737eac59bf26b9f0ade8612722f2b`.
+  Independent PR-head review passed after fixing cache safety and documenting
+  the compact response. A fresh merged-source review found a stale handoff
+  snapshot; this documentation revision corrects it.
+- No alpha.4 tag or publication exists yet. After this documentation revision
+  merges, run exact-main CI and fresh-reader acceptance on that main SHA, then
+  follow `RELEASE_VERIFICATION.md` for tagging, publication and Mac install.
 
 ## Guided ruleset candidate
 
@@ -171,14 +174,16 @@ release decision (see §1).
 
 ## 1. Status
 
-The source version is `v0.1.0-alpha.4`. MCP context reuse suppresses duplicate
-identical requests within one serving session; the release list and exact-head
-CI establish publication, not this source version. Read [PR #7](https://github.com/0merUfuk/beme/pull/7),
-exact-head CI and the [release list](https://github.com/0merUfuk/beme/releases)
-for live state. Earlier independent review covered a previous source revision;
-live-model benefit remains `not_run`. Fresh-reader acceptance, verified
-publication and actual agent behavior remain separate gates. The records below
-are historical evidence.
+The source version is `v0.1.0-alpha.4` (candidate, not published), merged in PR #9 at
+`9e901add93c737eac59bf26b9f0ade8612722f2b`. PR-head CI and independent
+context-reuse acceptance passed (independent review). Exact-main CI and
+fresh-reader review found a
+stale handoff snapshot; this revision corrects it. No alpha.4 tag or publication
+exists yet. After this documentation revision merges, verify exact-main CI and
+fresh-reader acceptance, then tag/release and install per
+[`RELEASE_VERIFICATION.md`](RELEASE_VERIFICATION.md). Live-model benefit and
+actual agent use remain `not_run`; the [release list](https://github.com/0merUfuk/beme/releases)
+establishes publication. Older records below are historical evidence.
 
 A fresh public-only reader at `0825a08` identified a stale historical
 acceptance label and inaccurate Python bootstrap wording; both are corrected
