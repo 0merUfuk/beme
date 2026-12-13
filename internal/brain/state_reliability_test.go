@@ -75,7 +75,11 @@ func TestConcurrentSessionInvocationsDoNotLoseUpdates(t *testing.T) {
 		}
 		// A bounded lock refusal is explicitly before any write. It is not a
 		// lost successful event. Any other error needs investigation, not retry.
-		if err.Error() != "session accounting locked; event not recorded" {
+		// Windows can return the original ACCESS_DENIED path error when an
+		// exclusive-create collision remains ambiguous through the bounded
+		// retry interval. The persisted-count checks and quiescent retries below
+		// prove that this refusal neither lost nor duplicated the event.
+		if err.Error() != "session accounting locked; event not recorded" && !os.IsPermission(err) {
 			t.Fatalf("unexpected accounting error: %v", err)
 		}
 		refused++

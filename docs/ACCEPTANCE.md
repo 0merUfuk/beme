@@ -174,23 +174,25 @@ test or command that exercises the real boundary), **implemented-unverified**,
 **out-of-scope**. Nothing moves to verified without recorded evidence, and no
 threshold is lowered here.
 
-The 2026-10-09 combined candidate now contains source fixes and synthetic
-regressions for the independently reproduced runtime/evaluation and brain
-failures (ADR-036–038; EFFECTIVENESS_REVIEW.md). The bounded corrective review
-and parent acceptance are complete (ADR-039–040). The accepted source is now
-committed and pushed in PR #3. Publication review separately identified a
-Windows test fixture, native-command smoke error propagation and an inherited
-private-marker residue to correct before release. Current gates are in HANDOFF
-§1. Historical V1 evidence below does not establish the new package's CI,
-downloaded-artifact behavior or native model use.
+Historical: the 2026-10-09 candidate and its review are recorded in ADR-036–040
+and `EFFECTIVENESS_REVIEW.md`; PR #3 and its publication findings do not define
+today's authorization or release state. Current snapshot: alpha.4 source merged
+in PR #9 at `9e901add93c737eac59bf26b9f0ade8612722f2b`; PR-head CI and the
+independent context-reuse review passed. Exact-main CI and a fresh-reader review
+found that the handoff still described PR #9 as open; this revision corrects
+that status and makes two Windows test assumptions match bounded processing
+and pre-write refusal semantics. No alpha.4 tag or release exists. The next
+authorized steps and live gates are in [`HANDOFF.md`](HANDOFF.md) §1.
+Historical V1 evidence does not establish the new package's CI,
+downloaded-artifact behavior or agent use.
 
 ### Readiness (reported independently)
 
 | Category | State | Evidence / blocker |
 |---|---|---|
-| Engineering acceptance | accepted source committed; publication corrections tracked separately | independent corrective review and parent replay complete; final release head still requires its own CI |
-| Merge authorization | historical hold applied to an earlier candidate | current authorization and gates are recorded in HANDOFF §1; an unanswered request is not consent |
-| Release verification | governed by exact-head CI, artifact checks and the actual GitHub release | historical P1–P5 results are not evidence for a newer package; see RELEASE_VERIFICATION.md |
+| Engineering acceptance | PR #9 context-reuse source accepted; this revision corrects its stale handoff and Windows test assumptions | independent PR-head acceptance passed; exact-main fresh-reader identified the status gap; release gates remain in HANDOFF §1 |
+| Merge authorization | alpha publication authorized by ADR-041 and the owner's explicit alpha.4 release/install instruction | PR #9 is merged; this follow-up must merge before release; this does not waive exact-head gates |
+| Release verification | alpha.4 not tagged or published | exact-main CI and fresh-reader gate remain required after this follow-up; follow RELEASE_VERIFICATION.md |
 | Personal effectiveness demonstrated | not_run / unmeasured | truthful mechanisms and constructed grades are not separately approved real-task measurement |
 
 ### Safety and data-integrity invariants
@@ -236,12 +238,13 @@ downloaded-artifact behavior or native model use.
 | P5 | No private data in public artifacts | historical owner scan recorded with local extra terms; public CI runs its own scan | re-scan the exact release head, including owner terms where applicable | verified | scan output ("private-data scan: clean") |
 | P6 | Non-alpha release approval | — | owner decision | blocked-approval | — |
 
-### Consolidated approval request (owner decisions)
+### Historical approval menu (2026-10-09)
 
-These owner decisions remain separate from independent candidate review.
-They are not the only remaining prerequisites. Do not deploy, merge or
-publish the remediated candidate before independent source-bound acceptance;
-the historical action menu below grants no authorization.
+The following menu records an earlier evaluation/release proposal. It is not
+the current authorization record and grants no new permissions. ADR-041 plus
+the owner's current request authorize verified alpha.4 release and Mac install;
+the exact-source CI, fresh-reader and artifact gates remain mandatory. Current
+state and next steps are in HANDOFF §1.
 
 | # | Decision | What runs | Cost / risk | Unblocks |
 |---|---|---|---|---|
