@@ -108,7 +108,7 @@ func TestFinalBoundedBacklogKeepsLatestRecapture(t *testing.T) {
 	}
 	second := mustDoctor(t, v, t0.Add(time.Duration(finalHour+1)*time.Hour))
 	_, findErr := v.Find(a.ID)
-	t.Logf("older_revision_pending_after_first=true first_page=%d recapture_at=%s older_revision_at=%s second_actions=%+v latest_decision_live=%t", first.Inbox, before.Updated, b.Created, second.Actions, findErr == nil)
+	t.Logf("older_revision_pending_at_recap_merge=true first_page=%d recapture_at=%s older_revision_at=%s second_actions=%+v latest_decision_live=%t", first.Inbox, before.Updated, b.Created, second.Actions, findErr == nil)
 	if findErr != nil {
 		t.Error("ordinary bounded queue order lets older revision erase a later exact recapture")
 	}
