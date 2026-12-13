@@ -18,7 +18,7 @@
   merges, run exact-main CI and fresh-reader acceptance on that main SHA, then
   follow `RELEASE_VERIFICATION.md` for tagging, publication and Mac install.
 
-## Guided ruleset candidate
+## Guided ruleset status (alpha.3)
 
 - Added rules-only setup for user-authored global instructions, preserving
   legacy answers. The terminal interview and answers-file flow remain bounded.
@@ -43,17 +43,14 @@
   It now states that resolvable hints and roots are compared by real path;
   `TestSymlinkedHintResolvesRealPath` exercises this existing behavior.
 - Scope-aware rulesets, semantic conflict checks and behavioral measurement
-  remain unfinished. Exact-head CI and a fresh-reader rerun still apply.
+  remain unfinished; these are separate from the alpha.4 context-reuse release.
 
 
-**Current position:** source candidate `v0.1.0-alpha.4` includes session-level
-MCP duplicate-delivery suppression after fresh resolution. PR #9 has follow-up
-fixes for stale packs and expansion authorization; exact-head CI and fresh
-review remain pending. No tag, publication, or Mac installation has occurred.
-The [release list](https://github.com/0merUfuk/beme/releases)
-and exact-head CI establish publication, not this source version. A prior local
-rollout verified installed CLI and configured MCP connections, not model use.
-See §1 for the status and limits. The revision notes below are historical.
+**Historical rollout note:** previous local verification covered the installed
+CLI and configured MCP connections, not model use. It does not establish the
+current installed version or alpha.4 publication. Use §1 and the
+[release list](https://github.com/0merUfuk/beme/releases) for current status.
+The revision notes below are historical.
 
 **Rev 31 — 2026-11-02:** PR 5 review fixes: omitted `ask_before` keeps the recommended gates; trailing JSON rejected; build/doctor failures now fail setup; per-question re-prompts; atomic entry replacement; quoted next-step commands; existing source descriptor noted not silently ignored; `bench-check` runs in CI; checker R5-under no longer treats unrelated questions as confirmation.
 
